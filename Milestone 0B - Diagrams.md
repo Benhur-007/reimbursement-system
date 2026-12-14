@@ -87,6 +87,39 @@ erDiagram
     }
 ```
 
+### Implemented in 2A · Submissions and history
+
+```mermaid
+erDiagram
+    accounts_user ||--o{ ledger_request : owns
+    accounts_user ||--o{ ledger_revision : submits
+    ledger_request ||--|{ ledger_revision : retains
+    ledger_eventbudget ||--o{ ledger_revision : covers
+    ledger_request ||--o{ ledger_receiptfile : scopes
+    ledger_revision ||--|{ ledger_receiptimage : orders
+    ledger_receiptfile ||--o{ ledger_receiptimage : supplies
+    accounts_user ||--o{ ledger_auditevent : acts
+    accounts_user ||--o{ ledger_accesslog : reads
+    ledger_request |o--o{ ledger_auditevent : concerns
+    ledger_request |o--o{ ledger_accesslog : identifies
+    ledger_revision {
+        bigint id PK
+        bigint request_id FK
+        bigint owner_id FK
+        bigint event_id FK
+        int number
+        bigint requested_cents
+        int image_count
+    }
+    ledger_receiptimage {
+        bigint revision_id FK
+        bigint file_id FK
+        int position
+    }
+```
+
+Within a request, revision numbers are unique. Within a revision, each file and each position can occur once. A private file can appear again on a later revision of the same request. Audit targets outside requests use a type and ID without a polymorphic foreign key. Denied lookups have no request link.
+
 ### Target design · Includes planned tables and relationships
 
 ```mermaid
