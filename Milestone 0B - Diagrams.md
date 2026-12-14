@@ -2,7 +2,7 @@
 
 [Requirements](Milestone%200A%20-%20Requirements%20Assessment.md) · [Architecture](Milestone%200B%20-%20Technical%20Architecture.md)
 
-**Design baseline.** These describe the intended system. At 0C.3 only the browser, Django, a basic user table and local PostgreSQL connection exist. The business flows remain planned. Edit the Mermaid text below in this file. Use a Mermaid-capable Markdown preview or [GitHub’s Markdown viewer](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) when available. The older PNG is an overview only.
+**Design baseline.** These describe the intended system. The live page still checks connectivity only. Section 3 separates the migrated 2A schema from the target design. The business flows remain planned. Edit the Mermaid text below in this file. Use a Mermaid-capable Markdown preview or [GitHub’s Markdown viewer](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) when available. The older PNG is an overview only.
 
 ## Running foundation · 0C.3
 
@@ -57,7 +57,37 @@ flowchart TB
 
 Follow a fictional purchase through forms, saved records and report queries. The stores are logical groups of information. A cheque requisition is created at step 3. Derive balances from limits, approvals and final allocations. Optional AI only supplies suggestions to step 2.
 
-## 3. Entity relationship diagram · Which records belong together?
+## 3. Entity relationship diagrams
+
+### Implemented in 2A · PostgreSQL
+
+The names below match database tables. The diagrams omit Django framework tables. [Database notes](DATABASE.md) cover enforcement and deferred checks.
+
+```mermaid
+erDiagram
+    accounts_user ||--o{ ledger_rolegrant : holds
+    accounts_user ||--o{ ledger_rolegrant : grants
+    accounts_user |o--o{ ledger_rolegrant : revokes
+    ledger_fundingsource ||--o{ ledger_eventbudget : defaults
+    ledger_fundingsource {
+        bigint id PK
+        string term
+        bigint opening_cents
+    }
+    ledger_eventbudget {
+        bigint id PK
+        bigint default_fund_id FK
+        string term
+        bigint limit_cents
+    }
+    ledger_category {
+        bigint id PK
+        string name UK
+        boolean active
+    }
+```
+
+### Target design · Includes planned tables and relationships
 
 ```mermaid
 erDiagram
