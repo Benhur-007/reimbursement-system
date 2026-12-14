@@ -87,6 +87,18 @@ class FinancialTests(PurchaseCase):
         group.status = PaymentStatus.CLOSED
         group.save()
 
+    def test_unreadable_return_needs_message_but_no_invented_verified_data(self):
+        fields = dict(revision=self.purchase(), reviewer=self.other)
+        with self.assertRaises(IntegrityError):
+            Review.objects.create(**fields)
+        with self.assertRaises(IntegrityError):
+            Review.objects.create(**fields, returned=True)
+        returned = Review.objects.create(
+            **fields, returned=True, member_message="Please replace the blurred image."
+        )
+        with self.assertRaises(IntegrityError):
+            self.approve(returned, 10_000)
+
     def test_review_owner_stale_evidence_and_unresolved_flags(self):
         original = self.purchase()
         with self.assertRaises(IntegrityError):

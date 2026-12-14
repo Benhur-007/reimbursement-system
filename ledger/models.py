@@ -226,10 +226,10 @@ class Review(models.Model):
     revision = models.ForeignKey(Revision, models.PROTECT)
     reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, models.PROTECT)
     reviewed_at = models.DateTimeField(default=timezone.now)
-    category = models.ForeignKey(Category, models.PROTECT)
-    merchant = models.CharField(max_length=150)
-    purchased_on = models.DateField()
-    verified_cents = CentsField()
+    category = models.ForeignKey(Category, models.PROTECT, null=True, blank=True)
+    merchant = models.CharField(max_length=150, blank=True)
+    purchased_on = models.DateField(null=True, blank=True)
+    verified_cents = CentsField(null=True, blank=True)
     subtotal_cents = CentsField(null=True, blank=True)
     tax_cents = CentsField(null=True, blank=True)
     private_note = models.TextField(blank=True)
@@ -239,7 +239,14 @@ class Review(models.Model):
     class Meta:
         constraints = [
             models.CheckConstraint(
-                condition=Q(merchant__regex=r"\S", verified_cents__gt=0),
+                condition=Q(returned=True)
+                | Q(
+                    merchant__regex=r"\S",
+                    category__isnull=False,
+                    purchased_on__isnull=False,
+                    verified_cents__isnull=False,
+                    verified_cents__gt=0,
+                ),
                 name="verified_details",
             ),
             models.CheckConstraint(

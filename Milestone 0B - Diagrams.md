@@ -127,7 +127,7 @@ erDiagram
     accounts_user |o--o{ ledger_reviewflag : resolves
     ledger_revision ||--o{ ledger_reviewflag : raises
     ledger_revision ||--o{ ledger_review : receives
-    ledger_category ||--o{ ledger_review : classifies
+    ledger_category |o--o{ ledger_review : classifies
     accounts_user ||--o{ ledger_review : verifies
     ledger_review ||--o| ledger_decision : informs
     accounts_user ||--o{ ledger_decision : decides
@@ -154,6 +154,8 @@ erDiagram
         bigint approved_cents
     }
 ```
+
+Category and verified details are mandatory for completed verification. A return can instead identify unreadable evidence and explain the correction needed.
 
 ### Implemented in 2A · External payment records
 
