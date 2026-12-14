@@ -1,0 +1,153 @@
+# Milestone 0B · Editable system diagrams
+
+[Requirements](Milestone%200A%20-%20Requirements%20Assessment.md) · [Architecture](Milestone%200B%20-%20Technical%20Architecture.md)
+
+**Design baseline.** These describe the intended system. Nothing has been implemented. Edit the Mermaid text below in this file. Use a Mermaid-capable Markdown preview or [GitHub’s Markdown viewer](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) when available. The older PNG is an overview only.
+
+## 1. Architecture · What communicates?
+
+```mermaid
+flowchart LR
+    B[Member, Finance or admin browser] <-->|Forms and pages| D[Django application]
+    D <-->|Financial records and history| P[(PostgreSQL)]
+    D <-->|Authorized uploads and reads| R[(Private image files)]
+    D -.->|Fictional images and categories| A[Later AI provider]
+    A -.->|Draft fields or failure| D
+    D -.->|Optional CSV| X[Reporting tools]
+```
+
+Check against Django settings and actual service connections. Dashed flows are optional. Finance enters SFSS outcomes by hand. There is no payment connection.
+
+## 2. Data flow diagram · Where does each amount come from?
+
+```mermaid
+flowchart TB
+    M[Member] -->|Purchase, images or correction| S(1. Capture purchase)
+    S -->|Request ID or validation errors| M
+    S -->|Revision, requested amount and images| C[(Requests and evidence)]
+    C -->|Current revision| V(2. Review and decide)
+    F[Finance or VP] -->|Verification or VP decision| V
+    K[(Budgets and funding sources)] -->|Limits and opening balances| V
+    L -->|Prior approvals| V
+    P -->|Final shortfalls| V
+    V -->|Decision or correction reason| C
+    V -->|Approved amount and actual fund| L[(Approved expenses)]
+    L -->|Eligible expenses| G(3. Create payment group)
+    F -->|Payee, expense IDs and method| G
+    G -->|Draft and linked items| P[(Payment groups and events)]
+    P -->|Items and approved totals| T(4. Reconcile payment)
+    F -->|External outcome, total and allocations| T
+    T -->|Status, actuals and reasons| P
+    C -->|Requested amounts and decisions| H(5. Track and report)
+    L -->|Approved amounts| H
+    P -->|Final allocations and progress| H
+    H -->|Own status and reasons| M
+    H -->|Totals and exceptions| F
+```
+
+Follow a fictional purchase through forms, saved records and report queries. The stores are logical groups of information. A cheque requisition is created at step 3. Derive balances from limits, approvals and final allocations. Optional AI only supplies suggestions to step 2.
+
+## 3. Entity relationship diagram · Which records belong together?
+
+```mermaid
+erDiagram
+    ACCOUNT ||--o{ ROLE_GRANT : holds
+    ACCOUNT ||--o{ REQUEST : owns
+    REQUEST ||--|{ REVISION : retains
+    REVISION ||--|{ RECEIPT_IMAGE : includes
+    EVENT_BUDGET ||--o{ REVISION : covers
+    FUNDING_SOURCE ||--o{ EVENT_BUDGET : defaults
+    REVISION ||--o{ REVIEW : receives
+    CATEGORY ||--o{ REVIEW : classifies
+    REVIEW ||--o| DECISION : informs
+    DECISION ||--o| APPROVED_EXPENSE : authorizes
+    REQUEST ||--o| APPROVED_EXPENSE : produces
+    FUNDING_SOURCE ||--o{ APPROVED_EXPENSE : funds
+    APPROVED_EXPENSE ||--o{ GROUP_ITEM : assigned
+    PAYMENT_GROUP ||--|{ GROUP_ITEM : contains
+    ACCOUNT ||--o{ PAYMENT_GROUP : receives
+    PAYMENT_GROUP ||--o{ PAYMENT_EVENT : records
+    REVISION {
+        int requested_cents
+    }
+    APPROVED_EXPENSE {
+        int approved_cents
+    }
+    GROUP_ITEM {
+        int actual_cents
+    }
+    PAYMENT_GROUP {
+        int confirmed_total_cents
+    }
+```
+
+A fork means many and a circle allows zero. Amounts on the payment side stay blank until known. Cancelled assignments remain as history. Only one unreleased assignment is permitted per expense. Compare these links with Django models, database constraints and the DBeaver diagram after each schema change. Flags, audit logs, AI attempts and reviewer IDs are omitted for readability.
+
+## 4. Sequence · How does Finance close a reduced payment?
+
+```mermaid
+sequenceDiagram
+    participant F as Finance
+    participant D as Django
+    participant P as PostgreSQL
+    F->>D: Select two approved expenses for one payee
+    D->>P: Lock and check eligibility, save draft and items
+    P-->>D: Draft with 130 CAD approved
+    D-->>F: Show draft and required reference
+    F->>D: Record submission and external milestones
+    D->>P: Append payment events
+    F->>D: Confirm 125 CAD, allocate 85 and 40, explain reduction
+    D->>P: Lock group and check authority, state and balances
+    alt Evidence missing or sum differs
+        D->>P: Leave allocations open and record hold
+        D-->>F: Show discrepancy for follow-up
+    else Confirmed and balanced
+        D->>P: Commit allocations, closure and audit together
+        P-->>D: Confirm closure
+        D-->>F: Show 125 paid and 5 released
+    end
+```
+
+Compare with transaction boundaries and integration tests. A failed authorization stops before any change. Retrying a successful closure cannot pay or release anything again.
+
+## 5. Request status · Who can move a claim?
+
+```mermaid
+stateDiagram-v2
+    [*] --> Submitted
+    Submitted --> InReview : Finance or VP starts review
+    InReview --> ReadyForVP : Verify current evidence
+    InReview --> NeedsCorrection : Return with reason
+    ReadyForVP --> NeedsCorrection : Return with reason
+    NeedsCorrection --> Submitted : Owner submits new revision
+    ReadyForVP --> Rejected : VP gives reason
+    Rejected --> NeedsCorrection : VP reopens with reason
+    ReadyForVP --> Approved : VP approves amount
+    Approved --> [*]
+```
+
+A VP may verify and decide in one session. Keep both history entries. Opening a read-only status page never changes state. Test that a member cannot reopen a rejection.
+
+## 6. Payment status · What did the payee actually receive?
+
+```mermaid
+stateDiagram-v2
+    [*] --> Draft
+    Draft --> Submitted : Record submission
+    Draft --> Cancelled : Discard draft
+    Submitted --> ChequeReceived : Finance receives cheque
+    Submitted --> Closed : Confirm transfer or other method
+    ChequeReceived --> Closed : Confirm handoff
+    Submitted --> OnHold : Refusal or mismatch
+    ChequeReceived --> OnHold : Evidence missing
+    OnHold --> Submitted : Resume existing submission
+    OnHold --> ChequeReceived : Cheque verified
+    OnHold --> Closed : Confirm final nonpayment
+    OnHold --> Cancelled : Confirm stopped and unpaid
+    Closed --> [*]
+    Cancelled --> [*]
+```
+
+Closure requires reconciled item amounts. A final zero is a documented outcome. Cancellation instead releases unpaid items for regrouping. Derive each member-facing payment label from the item, never the group total. Test every allowed arrow and the forbidden shortcuts.
+
+**Maintenance rule.** Update affected diagrams with the same change as the feature, verify the matching tests and record any remaining design-only paths in the review.

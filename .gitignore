@@ -1,0 +1,61 @@
+# Private course material and local operating system files
+references/
+.DS_Store
+.vscode/
+.idea/
+
+# Local Python environments and generated files
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage*
+htmlcov/
+
+# Credentials and local settings
+.env
+.env.*
+!.env.example
+.envrc
+secrets/
+credentials/
+secrets.*
+credentials.*
+client_secret*
+*.pem
+*.key
+*.p12
+*.pfx
+*.token
+.netrc
+.pgpass
+local_settings.py
+
+# Uploaded evidence and generated financial data
+media/
+uploads/
+receipts/
+receipt_uploads/
+private_media/
+exports/
+*.log
+
+# Local databases, backups and SQL dumps
+pgdata/
+backups/
+dumps/
+*.sqlite*
+*.db
+*.db-*
+*.dump
+*.backup
+*.bak
+*.sql
+*.sql.gz
+*.sql.bz2
+*.sql.xz
+*.tar
+*.tar.gz
