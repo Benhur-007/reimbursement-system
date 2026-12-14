@@ -23,7 +23,7 @@ Run `scripts/check` from the root with PostgreSQL running. The script uses the p
 | foundation_owner | Used by the migrate command to change the schema. |
 | foundation_tester | Cannot connect to foundation_dev. Django creates and removes test_foundation for the test run. Test accounts live there only. |
 
-**Verified locally.** Sixteen migrations applied. All seven tests passed, including the desktop and mobile layouts. A real stop and restart produced 503 then 200. No test database or development users remained. The review branch still needs independent review before merge.
+**Verified locally.** Sixteen migrations applied. All seven tests passed, including the desktop and mobile layouts. A real stop and restart produced 503 then 200. No test database or development users remained. Independent QA passed all seven tests at 18c2460 with zero blockers. Project HQ approved the source. On 14 December 2026, [PR #1](https://github.com/Benhur-007/reimbursement-system/pull/1) merged at b416313 after a head SHA check. Local main matched the reviewed tree. Ruff, migration checks and all seven tests passed again. The local practice branch stayed at 2eccaba. **0C closed.**
 
 ## Reproduce on a fresh Mac checkout
 
@@ -47,5 +47,5 @@ For later dependency checks repeat the export line and run `.local/bootstrap/bin
 
 - Python 3.14.11, Django 5.2.20 LTS, Psycopg 3.3.10 and PostgreSQL 17.12 were verified together. [Django supports Python 3.14 from 5.2.8](https://docs.djangoproject.com/en/5.2/faq/install/). Ruff 0.17.7 and Playwright 1.66.0 are development tools.
 - The project owns a minimal [Django user model](https://docs.djangoproject.com/en/5.2/topics/auth/customizing/#using-a-custom-user-model-when-starting-a-project) from its first migration. This avoids changing user tables later. No login screens, Finance roles, claim models or payments exist yet. Django staff access must never imply Finance authority.
-- The BUS 362 design and 0B diagrams guide future work. Keep approvals human, records internal and evidence private. Before adding audit history, restrict its grants explicitly. Default application table permissions currently allow updates and deletes.
+- The BUS 362 design and 0B diagrams guide future work. Keep approvals human, records internal and evidence private. Before adding audit history, restrict its grants explicitly. The original defaults allow updates and deletes. Track this, migration metadata permissions and interrupted initialization in [2A](DATABASE.md).
 - Keep fictional data only. Debug is off, hosts are local, and credentials and database files stay in the ignored, private `.local` directory. Do not share it, delete it to clear caches, or run `git clean -fdx`. The Mac account owns all local credentials. This setup is unsuitable for production. Revisit secrets, backups, TLS and deployment checks before hosting.
