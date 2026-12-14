@@ -9,7 +9,26 @@ cluster="$local_dir/pgdata"
 keys="$local_dir/keys"
 socket="$local_dir/socket"
 
+fail() { echo "$*" >&2; exit 1; }
+
+ensure_key() {
+    local path="$keys/$1"
+    if [[ ! -e "$path" ]]; then
+        if [[ -e "$cluster" && "$1" != reader ]]; then
+            fail "Missing $1 key for existing cluster. Restore matching keys. See DATABASE.md."
+        fi
+        openssl rand -hex 40 > "$path.new"
+        mv "$path.new" "$path"
+    fi
+    grep -Eq '^[a-f0-9]{80}$' "$path" || fail "Invalid $1 key. See DATABASE.md."
+}
+
 start() {
+    [[ -f "$cluster/PG_VERSION" && "$(cat "$cluster/PG_VERSION")" == 17 ]] ||
+        fail "Missing or incomplete cluster. See DATABASE.md before recovery."
+    [[ "$("$bin/postgres" -D "$cluster" -C unix_socket_directories)" == ../socket &&
+        -z "$("$bin/postgres" -D "$cluster" -C listen_addresses)" ]] ||
+        fail "Expected a private socket-only cluster. Check DATABASE.md."
     if ! "$bin/pg_ctl" -D "$cluster" status >/dev/null; then
         "$bin/pg_ctl" -D "$cluster" -l "$local_dir/postgres.log" -w start
     fi
@@ -20,25 +39,32 @@ case "${1:-status}" in
     stop) "$bin/pg_ctl" -D "$cluster" -m fast -w stop ;;
     status) "$bin/pg_ctl" -D "$cluster" status ;;
     init)
-        if [[ -e "$cluster" || -e "$keys" ]]; then
-            echo "Existing data or credentials found. Use scripts/postgres start."
-            exit 1
-        fi
         "$bin/postgres" --version
         mkdir -p "$keys" "$socket"
         for key in admin owner app tester django; do
-            openssl rand -hex 40 > "$keys/$key"
+            ensure_key "$key"
         done
-        "$bin/initdb" -D "$cluster" -U local_admin --pwfile="$keys/admin" \
-            --auth=scram-sha-256 --locale=C --encoding=UTF8
-        # pg_ctl starts the server in its data directory. Keep the socket path private.
-        cat >> "$cluster/postgresql.conf" <<'CONF'
+        if [[ ! -e "$cluster" ]]; then
+            # Never promote interrupted initdb files. Keep them for inspection.
+            stage="$(mktemp -d "$local_dir/init.XXXXXXXX")"
+            "$bin/initdb" -D "$stage" -U local_admin --pwfile="$keys/admin" \
+                --auth=scram-sha-256 --locale=C --encoding=UTF8
+            cat >> "$stage/postgresql.conf" <<'CONF'
 listen_addresses = ''
 unix_socket_directories = '../socket'
 unix_socket_permissions = 0700
 CONF
+            mv "$stage" "$cluster"
+        fi
         start
         export PGPASSWORD="$(cat "$keys/admin")"
+        if [[ ! -e "$keys/reader" ]]; then
+            exists="$("$bin/psql" -X -h "$socket" -p 5432 -U local_admin -d postgres \
+                -Atc "SELECT count(*) FROM pg_roles WHERE rolname = 'foundation_reader'")"
+            [[ "$exists" == 0 ]] || fail "Restore the missing reader key. See DATABASE.md."
+        fi
+        ensure_key reader
+        export READER_PASSWORD="$(cat "$keys/reader")"
         export OWNER_PASSWORD="$(cat "$keys/owner")"
         export APP_PASSWORD="$(cat "$keys/app")"
         export TEST_PASSWORD="$(cat "$keys/tester")"
@@ -46,17 +72,34 @@ CONF
 \getenv owner_password OWNER_PASSWORD
 \getenv app_password APP_PASSWORD
 \getenv test_password TEST_PASSWORD
-CREATE ROLE foundation_owner LOGIN PASSWORD :'owner_password';
-CREATE ROLE foundation_app LOGIN PASSWORD :'app_password';
-CREATE ROLE foundation_tester LOGIN CREATEDB PASSWORD :'test_password';
-CREATE DATABASE foundation_dev OWNER foundation_owner;
+\getenv reader_password READER_PASSWORD
+SELECT format('CREATE ROLE %I LOGIN %s PASSWORD %L', name, options, pass)
+FROM (VALUES
+    ('foundation_owner', '', :'owner_password'),
+    ('foundation_app', '', :'app_password'),
+    ('foundation_tester', 'CREATEDB', :'test_password'),
+    ('foundation_reader', '', :'reader_password')
+) roles(name, options, pass)
+WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = name) \gexec
+ALTER ROLE foundation_reader SET default_transaction_read_only = on;
+SELECT 'CREATE DATABASE foundation_dev OWNER foundation_owner ALLOW_CONNECTIONS false'
+WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'foundation_dev') \gexec
+BEGIN;
 REVOKE ALL ON DATABASE foundation_dev FROM PUBLIC;
-GRANT CONNECT ON DATABASE foundation_dev TO foundation_app;
+GRANT CONNECT ON DATABASE foundation_dev TO foundation_app, foundation_reader;
+ALTER DATABASE foundation_dev ALLOW_CONNECTIONS true;
+COMMIT;
 \connect foundation_dev
+BEGIN;
 ALTER DEFAULT PRIVILEGES FOR ROLE foundation_owner IN SCHEMA public
-    GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO foundation_app;
+    REVOKE ALL ON TABLES FROM foundation_app;
 ALTER DEFAULT PRIVILEGES FOR ROLE foundation_owner IN SCHEMA public
-    GRANT USAGE, SELECT ON SEQUENCES TO foundation_app;
+    REVOKE ALL ON SEQUENCES FROM foundation_app;
+SELECT 'REVOKE ALL ON django_migrations FROM foundation_app;
+        GRANT SELECT ON django_migrations TO foundation_app;
+        REVOKE ALL ON SEQUENCE django_migrations_id_seq FROM foundation_app'
+WHERE to_regclass('public.django_migrations') IS NOT NULL \gexec
+COMMIT;
 SQL
         ;;
     *) echo "Usage: scripts/postgres {init|start|status|stop}"; exit 2 ;;

@@ -12,4 +12,18 @@ Branch `codex/2a-database` starts at b416313. [Foundation review and closure](Mi
 
 ## Resume
 
-0C verified and merged. Next implement local setup recovery and permission checks, then migrate and test business records incrementally. Check `git status -sb`, `git log -4 --oneline`, `scripts/postgres status` and `.venv/bin/python manage.py showmigrations` before continuing. Inspect unstaged work before repeating a step. Re-run `scripts/check` after migrations. Update the editable ERD, learning log and remaining risks before independent review.
+0C verified and merged. Bootstrap recovery, permission migration 0001 and two PostgreSQL role tests passed. Next migrate and test business records incrementally. Check `git status -sb`, `git log -4 --oneline`, `scripts/postgres status` and `.venv/bin/python manage.py showmigrations` before continuing. Inspect unstaged work before repeating a step. Re-run `scripts/check` after migrations. Update the editable ERD, learning log and remaining risks before independent review.
+
+### Local setup and interruption recovery
+
+On an existing 0C checkout or a new checkout with the [foundation tools](Milestone%200C.3%20-%20Foundation.md), run these in order once before using this branch.
+
+```zsh
+scripts/postgres init
+.venv/bin/python manage.py migrate
+scripts/check
+```
+
+Use `scripts/postgres start` for later starts. Run one setup process at a time. The private cluster now has a separate foundation_reader login. New owner tables get no automatic app access. The app can read Django migration history and identity tables and use sessions. Identity administration remains deferred.
+
+If interrupted, check status and the end of `.local/postgres.log` privately. Repeating init preserves existing keys and data, completes missing roles and grants, and leaves abandoned `.local/init.*` scratch directories alone. Repeat migrate to finish pending atomic migrations. Never fake migrations, promote scratch files or delete .local to retry. If an old cluster is incomplete, keys are missing or mismatched, or socket settings differ, stop and preserve the directory. Restore a matching known-good cluster and keys together or reconstruct in a separate fresh checkout after accounting for existing data. No automatic repair of corrupt clusters. Run `scripts/check-bootstrap` for a disposable recovery test.

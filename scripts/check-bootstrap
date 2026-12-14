@@ -1,0 +1,28 @@
+#!/bin/bash
+# Exercise recovery outside .local with a fresh socket and cluster.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PG_BIN="${PG_BIN:-$PWD/.local/Postgres.app/Contents/Versions/17/bin}"
+work="$(mktemp -d /private/tmp/reimbursement.XXXXXXXX)"
+mkdir -p "$work/scripts" "$work/.local/keys" "$work/.local/init.interrupted"
+cp scripts/postgres "$work/scripts/"
+cd "$work"
+trap 'scripts/postgres stop && python3 -c "import shutil, sys; shutil.rmtree(sys.argv[1])" "$work"' EXIT
+openssl rand -hex 40 > .local/keys/admin
+before="$(shasum .local/keys/admin)"
+scripts/postgres init
+[[ "$before" == "$(shasum .local/keys/admin)" ]]
+export PGPASSWORD="$(cat .local/keys/admin)"
+admin=("$PG_BIN/psql" -X -h "$work/.local/socket" -p 5432 -U local_admin -d foundation_dev -v ON_ERROR_STOP=1)
+"${admin[@]}" -c "CREATE TABLE sentinel (id integer); INSERT INTO sentinel VALUES (42)"
+before="$(shasum .local/keys/*)"
+scripts/postgres stop
+scripts/postgres init
+[[ "$before" == "$(shasum .local/keys/*)" ]]
+[[ "$("${admin[@]}" -Atc "SELECT id FROM sentinel WHERE inet_server_addr() IS NULL")" == 42 ]]
+mv .local/keys/app .local/app.saved
+if scripts/postgres init || [[ -e .local/keys/app ]]; then
+    echo "Missing key should block initialization." >&2
+    exit 1
+fi
+echo "Recovery checks passed."
