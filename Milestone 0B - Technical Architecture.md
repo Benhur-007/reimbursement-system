@@ -84,4 +84,4 @@ On each pull request run [Ruff](https://docs.astral.sh/ruff/), [Django tests](ht
 
 Have a peer independently check the rules and results when available. For solo work, use a fresh Codex review, identify it as AI review and personally reproduce the riskiest case. Resolve findings, add regression tests, rerun checks and update the diagrams before merging. Verify backup restoration and [deployment settings](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) before any optional live demo.
 
-**Ready for 0C after authorization.** The core design is settled. Budget release, final zero-payment handling and upload limits are working assumptions to verify before their respective features. No environment setup or implementation has started.
+**0C.3 update.** See the [verified local foundation](Milestone%200C.3%20-%20Foundation.md) for installed versions and current scope. Budget release, final zero-payment handling and upload limits remain working assumptions.

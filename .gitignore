@@ -59,3 +59,6 @@ dumps/
 *.sql.xz
 *.tar
 *.tar.gz
+
+# Project-local tools, PostgreSQL cluster, logs and development secrets
+.local/
