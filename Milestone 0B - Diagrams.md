@@ -2,7 +2,17 @@
 
 [Requirements](Milestone%200A%20-%20Requirements%20Assessment.md) · [Architecture](Milestone%200B%20-%20Technical%20Architecture.md)
 
-**Design baseline.** These describe the intended system. Nothing has been implemented. Edit the Mermaid text below in this file. Use a Mermaid-capable Markdown preview or [GitHub’s Markdown viewer](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) when available. The older PNG is an overview only.
+**Design baseline.** These describe the intended system. At 0C.3 only the browser, Django, a basic user table and local PostgreSQL connection exist. The business flows remain planned. Edit the Mermaid text below in this file. Use a Mermaid-capable Markdown preview or [GitHub’s Markdown viewer](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) when available. The older PNG is an overview only.
+
+## Running foundation · 0C.3
+
+```mermaid
+flowchart LR
+    Local[Local browser] -->|GET /| View[Django home view]
+    View -->|SELECT 1| Database[(PostgreSQL)]
+    View -->|Connected or unavailable| Template[Home template]
+    Template -->|HTTP 200 or 503| Local
+```
 
 ## 1. Architecture · What communicates?
 
