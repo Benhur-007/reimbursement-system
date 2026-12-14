@@ -220,3 +220,204 @@ class AccessLog(models.Model):
                 name="no_denied_request_id",
             ),
         ]
+
+
+class Review(models.Model):
+    revision = models.ForeignKey(Revision, models.PROTECT)
+    reviewer = models.ForeignKey(settings.AUTH_USER_MODEL, models.PROTECT)
+    reviewed_at = models.DateTimeField(default=timezone.now)
+    category = models.ForeignKey(Category, models.PROTECT)
+    merchant = models.CharField(max_length=150)
+    purchased_on = models.DateField()
+    verified_cents = CentsField()
+    subtotal_cents = CentsField(null=True, blank=True)
+    tax_cents = CentsField(null=True, blank=True)
+    private_note = models.TextField(blank=True)
+    member_message = models.TextField(blank=True)
+    returned = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(merchant__regex=r"\S", verified_cents__gt=0),
+                name="verified_details",
+            ),
+            models.CheckConstraint(
+                condition=Q(returned=False) | Q(member_message__regex=r"\S"),
+                name="return_message",
+            ),
+        ]
+
+
+class ReviewFlag(models.Model):
+    revision = models.ForeignKey(Revision, models.PROTECT)
+    kind = models.CharField(max_length=60)
+    source = models.CharField(max_length=10)
+    resolved_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, models.PROTECT, null=True, blank=True
+    )
+    resolved_at = models.DateTimeField(null=True, blank=True)
+    resolution = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(source__in=["rule", "ai"], kind__regex=r"\S"), name="flag_source"
+            ),
+            models.CheckConstraint(
+                condition=Q(resolved_by=None, resolved_at=None, resolution="")
+                | Q(
+                    resolved_by__isnull=False,
+                    resolved_at__isnull=False,
+                    resolution__regex=r"\S",
+                ),
+                name="flag_resolution",
+            ),
+        ]
+
+
+class Outcome(models.TextChoices):
+    APPROVE = "approve"
+    REJECT = "reject"
+    RETURN = "return"
+
+
+class Decision(models.Model):
+    review = models.OneToOneField(Review, models.PROTECT)
+    decided_by = models.ForeignKey(settings.AUTH_USER_MODEL, models.PROTECT)
+    decided_at = models.DateTimeField(default=timezone.now)
+    outcome = models.CharField(max_length=10, choices=Outcome)
+    reason = models.TextField(blank=True)
+    # Snapshots may already be negative after a justified overrun.
+    event_available_cents = models.BigIntegerField(null=True, blank=True)
+    fund_available_cents = models.BigIntegerField(null=True, blank=True)
+    overrun_reason = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(
+                    outcome=Outcome.APPROVE,
+                    event_available_cents__isnull=False,
+                    fund_available_cents__isnull=False,
+                )
+                | Q(outcome__in=[Outcome.REJECT, Outcome.RETURN], reason__regex=r"\S"),
+                name="decision_details",
+            ),
+        ]
+
+
+class ApprovedExpense(models.Model):
+    request = models.OneToOneField(Request, models.PROTECT)
+    decision = models.OneToOneField(Decision, models.PROTECT)
+    fund = models.ForeignKey(FundingSource, models.PROTECT)
+    approved_cents = CentsField()
+    approved_at = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(condition=Q(approved_cents__gt=0), name="approval_positive"),
+        ]
+
+
+class PaymentStatus(models.TextChoices):
+    DRAFT = "draft"
+    SUBMITTED = "submitted"
+    RECEIVED = "cheque_received"
+    HELD = "on_hold"
+    CANCELLED = "cancelled"
+    CLOSED = "closed"
+
+
+class Method(models.TextChoices):
+    CHEQUE = "cheque"
+    TRANSFER = "e_transfer"
+    OTHER = "other"
+
+
+class PaymentGroup(models.Model):
+    payee = models.ForeignKey(settings.AUTH_USER_MODEL, models.PROTECT)
+    method = models.CharField(max_length=12, choices=Method)
+    other_method = models.CharField(max_length=100, blank=True)
+    status = models.CharField(max_length=20, choices=PaymentStatus, default=PaymentStatus.DRAFT)
+    created_at = models.DateTimeField(default=timezone.now)
+    requisition_number = models.CharField(max_length=50, null=True, blank=True)
+    external_reference = models.CharField(max_length=100, blank=True)
+    confirmed_total_cents = CentsField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=PaymentStatus.values), name="payment_status"
+            ),
+            models.CheckConstraint(
+                condition=Q(method=Method.OTHER, other_method__regex=r"\S")
+                | Q(method__in=[Method.CHEQUE, Method.TRANSFER], other_method=""),
+                name="payment_method",
+            ),
+            models.CheckConstraint(
+                condition=Q(method=Method.CHEQUE)
+                | (Q(requisition_number=None) & ~Q(status=PaymentStatus.RECEIVED)),
+                name="cheque_only",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    requisition_number__isnull=False, requisition_number__regex=r"^\S+$"
+                )
+                | (
+                    Q(requisition_number=None)
+                    & (
+                        ~Q(method=Method.CHEQUE)
+                        | Q(status__in=[PaymentStatus.DRAFT, PaymentStatus.CANCELLED])
+                    )
+                ),
+                name="cheque_reference",
+            ),
+            models.UniqueConstraint(Lower("requisition_number"), name="unique_requisition"),
+            models.CheckConstraint(
+                condition=Q(
+                    status=PaymentStatus.CLOSED,
+                    confirmed_total_cents__isnull=False,
+                    completed_at__isnull=False,
+                )
+                | (~Q(status=PaymentStatus.CLOSED) & Q(completed_at=None)),
+                name="payment_completion",
+            ),
+        ]
+
+
+class GroupItem(models.Model):
+    group = models.ForeignKey(PaymentGroup, models.PROTECT, related_name="items")
+    expense = models.ForeignKey(ApprovedExpense, models.PROTECT)
+    released_at = models.DateTimeField(null=True, blank=True)
+    actual_cents = CentsField(null=True, blank=True)
+    shortfall_reason = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["expense"], condition=Q(released_at=None), name="one_unreleased_expense"
+            ),
+            models.UniqueConstraint(fields=["group", "expense"], name="one_item_per_group"),
+        ]
+
+
+class PaymentEvent(models.Model):
+    group = models.ForeignKey(PaymentGroup, models.PROTECT, related_name="events")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, models.PROTECT)
+    occurred_at = models.DateTimeField(default=timezone.now)
+    status = models.CharField(max_length=20, choices=PaymentStatus)
+    evidence_reference = models.CharField(max_length=150, blank=True)
+    reason = models.TextField(blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(status__in=PaymentStatus.values), name="event_payment_status"
+            ),
+            models.CheckConstraint(
+                condition=~Q(status=PaymentStatus.CLOSED) | Q(evidence_reference__regex=r"\S"),
+                name="closure_evidence",
+            ),
+        ]
