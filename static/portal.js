@@ -132,12 +132,13 @@ document.addEventListener("DOMContentLoaded", () => {
     const find = document.getElementById("find");
     const rows = document.querySelectorAll(".purchases tbody");
     const empty = document.getElementById("no-match");
+    const normalize = value => value.replace(/\s+/g, " ").trim().toLowerCase();
     function filter() {
-      const term = find.value.trim().toLowerCase();
+      const term = normalize(find.value);
       let count = 0;
       rows.forEach(row => {
         row.hidden = (selected && selected.dataset.status !== row.dataset.status)
-          || !row.querySelector("th").textContent.toLowerCase().includes(term);
+          || !normalize(row.querySelector("th").textContent).includes(term);
         if (!row.hidden) count++;
       });
       const matches = document.getElementById("matches");
