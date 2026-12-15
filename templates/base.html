@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 {% block body %}
-<div class="shell">
+<div class="shell{% if not finance_preview and current != 'roles' %} member{% endif %}">
   <aside>
     <div class="row">
       {% include "parts/brand.html" %}
@@ -33,10 +33,12 @@
     </div>
   </aside>
   <div class="workspace">
+    {% if finance_preview or current == "roles" %}
     <header class="row">
       <span>{% if current == 'roles' %}Administration{% elif finance_preview %}Finance{% else %}Member{% endif %} <span aria-hidden="true">/</span> {{ title }}</span>
       <span>Local portal · CAD</span>
     </header>
+    {% endif %}
     <main class="stack" id="main">
       {% for message in messages %}<div role="status">{{ message }}</div>{% endfor %}
       {% block heading %}<h1>{{ title }}</h1>{% endblock %}

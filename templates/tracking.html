@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% block content %}
+<div class="spread record">
 {% with row=current_row %}
-<section class="panel stack">
+<section class="stack stub">
   <div class="row"><h2>{{ row.purpose }}</h2><span class="tag{% if row.editable %} warning{% endif %}">{{ row.label }}</span></div>
   <p>{{ row.event.name }} · {{ row.event.term }}<br>Updated {{ row.updated|date:"M j, Y · g:i a" }}</p>
   <dl class="amounts">
@@ -15,7 +16,7 @@
   {% else %}<p>{{ row.message|default:"Check here for updates." }}</p>{% endif %}
 </section>
 {% endwith %}
-<section class="panel stack">
+<section class="stack sheet">
   <h2>Request history</h2>
   <ol class="timeline">
     {% for row in rows %}
@@ -28,5 +29,6 @@
     {% endfor %}
   </ol>
 </section>
+</div>
 <a href="{% url 'account' %}">← All reimbursements</a>
 {% endblock %}

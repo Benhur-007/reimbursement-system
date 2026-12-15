@@ -43,12 +43,14 @@ if (picker) {
     if (summary) {
       const amount = document.getElementById("id_amount").value.trim();
       summary.hidden = !amount && !count;
-      const cad = /^[0-9]{1,17}(?:\.[0-9]{1,2})?$/.test(amount) ? "$" + amount + " CAD · " : "";
-      summary.textContent = cad + count + (count === 1 ? " image" : " images") + " selected";
+      const cad = /^[0-9]{1,17}(?:\.[0-9]{1,2})?$/.test(amount) ? "$" + amount : "—";
+      document.getElementById("review-amount").textContent = cad;
+      document.getElementById("review-count").textContent = count + (count === 1 ? " image" : " images") + " selected";
     }
   }
   picker.addEventListener("change", refresh);
   if (summary) {
+    if (!document.getElementById("upload-error")) refresh();
     document.querySelectorAll("[name=evidence]").forEach(box => box.addEventListener("change", refresh));
     document.getElementById("id_amount").addEventListener("input", () => {
       if (!document.getElementById("upload-error")) refresh();
