@@ -1,6 +1,14 @@
-# Phase 03 · Interface and design
+# Interface and design
 
-Branch `codex/phase-03` starts at verified main `6fcea2b`. Keep this branch unmerged pending independent QA and Project HQ approval.
+## Phase 04A · Working member pages
+
+[Member walkthrough and gallery](PHASE04A.md) supersedes the member previews below. Phase 03 merged at `f6a9b1b`. Only the six Finance examples remain under `/preview/`. The other working routes retain their authorization boundaries.
+
+The course prototype guides fields, business rules and navigation. The member workspace uses an original [campus print](templates/parts/burnaby.html), paper and navy colours, serif headlines and a receipt-shaped confirmation panel. The selected image count covers kept, private and new files. The server rechecks the complete set. Amber text and an explicit link mark returned purchases. Status never depends on colour alone. The mobile menu closes on Escape from either the toggle or a link. Financial rows respond to their container width. Preview values wrap and the VP view names claimant and verifier separately.
+
+## Phase 03 · Historical design and verification
+
+Branch `codex/phase-03` starts at verified main `6fcea2b`. This historical checkpoint is closed.
 
 ## Scope before implementation
 
@@ -58,4 +66,4 @@ Manual check with the restricted web identity on disposable PostgreSQL used the 
 
 Resume with `git status -sb`, `git log -5 --oneline`, `scripts/postgres status` and `scripts/check`. Run `PORTAL_SCREENSHOTS=1 .venv/bin/python manage.py test accounts.test_portal` separately to reproduce fictional captures in ignored `.local/03/`. Review only selected screenshots before copying them into the gallery. Keep original academic sources, local database files and uploads out of Git.
 
-Independent QA and Project HQ approval are pending. Recheck the authorization matrix and evidence isolation before merge. Chrome viewport checks do not cover physical phones, other browser engines, assistive technology or user studies. No deployment, load test or live financial workflow was attempted. See [practice exercises](LEARNING.md).
+Independent QA and Project HQ approved Phase 03. Recheck the authorization matrix and evidence isolation before merge. Chrome viewport checks do not cover physical phones, other browser engines, assistive technology or user studies. No deployment, load test or live financial workflow was attempted. See [practice exercises](LEARNING.md).

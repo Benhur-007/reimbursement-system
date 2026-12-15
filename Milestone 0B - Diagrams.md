@@ -2,7 +2,7 @@
 
 [Requirements](Milestone%200A%20-%20Requirements%20Assessment.md) · [Architecture](Milestone%200B%20-%20Technical%20Architecture.md)
 
-**Design baseline.** These describe the intended system. The [2B checkpoint](ACCESS.md) adds accounts, role management and private evidence to the status page. Section 3 separates the migrated schema from later work. The business flows remain planned. Edit the Mermaid text below in this file. Use a Mermaid-capable Markdown preview or [GitHub’s Markdown viewer](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) when available. The older PNG is an overview only.
+**Design baseline.** These describe the intended system. The [2B checkpoint](ACCESS.md) adds accounts, role management and private evidence to the status page. Section 3 separates the migrated schema from later work. Member submission and correction are live in 04A. Finance transitions remain planned. Edit the Mermaid text below in this file. Use a Mermaid-capable Markdown preview or [GitHub’s Markdown viewer](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) when available. The older PNG is an overview only.
 
 ## Running foundation · 0C.3
 
@@ -38,9 +38,9 @@ flowchart TD
     Check -->|Verified attachment| Browser
 ```
 
-The server takes the actor from the session. An administrator needs a separate Finance grant for other members' submitted files. Private stages are visible only to their owner. A future submission service must link evidence to a revision.
+The server takes the actor from the session. An administrator needs a separate Finance grant for other members' submitted files. Private stages are visible only to their owner. The 04A submission transaction links evidence to a revision.
 
-## Running interface · Phase 03
+## Running interface · Phase 04A
 
 ```mermaid
 flowchart TD
@@ -50,16 +50,23 @@ flowchart TD
     Member --> Storage[2B staging and authorized downloads]
     Session --> Grants{Current grants}
     Grants -->|Administrator| Access[Active accounts and audited grants]
-    Session --> Personal[Purchase, tracking and correction examples]
+    Member --> Personal[Own purchases and revision history]
+    Member --> Form[Signed new or correction form]
+    Form --> Check{Owner, current return if editing, valid evidence?}
+    Check -->|No| Retry[Show error or reopen latest]
+    Check -->|Yes| Lock[Lock retry key and check for prior result]
+    Lock -->|Saved| Personal
+    Lock -->|New action| Save[Lock owner, event, request and files. Recheck eligibility.]
+    Save -->|Commit revision, evidence and audit| Personal
+    Save -->|Roll back and check new files| Retry
     Grants -->|Finance reviewer or VP| Staff[Queue, verification, log, payments and budgets]
     Grants -->|VP only| Decision[Decision example]
     Grants -->|Missing required grant| Denied[HTTP 403]
-    Personal --> Preview[Read-only preview templates]
-    Staff --> Preview
+    Staff --> Preview[Read-only preview templates]
     Decision --> Preview
 ```
 
-[Phase 03 screens](INTERFACE.md) use the 2B services above. Role checks run on the server. The preview paths accept GET and HEAD only and read no purchase records. The following financial flows remain planned.
+[Phase 03 screens](INTERFACE.md) use the 2B services above. Role checks run on the server. The preview paths accept GET and HEAD only and read no purchase records. See [04A](PHASE04A.md) for active member paths. Finance and external settlement flows remain planned.
 
 ## 1. Architecture · What communicates?
 

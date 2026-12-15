@@ -72,3 +72,7 @@ These resolve open cases for the first version. They are project choices, not As
 *Basis — original report pp. 2–39, presentation slides 4–5, 8, 10–11 and 19–34, linked prototype walkthroughs, instructor feedback and subsequent project decisions.*
 
 [Architecture](Milestone%200B%20-%20Technical%20Architecture.md) · [Editable diagrams](Milestone%200B%20-%20Diagrams.md)
+
+## Phase 04A · Implemented member rules
+
+Each successful form gets one stable reference. A retry with the same signed action returns that reference. A separate new form represents an independent purchase. Similarity warnings for human review remain a Finance concern. The event must be active. Contact is a valid email and never controls ownership. Enter positive CAD dollars with up to two decimals. Select one to five images, up to 5 MB each and 15 MB combined, including retained files. The overview counts the latest amount once per purchase. Only an owned request marked for correction with a return on the latest revision can be resubmitted. Earlier images, amounts and feedback stay available. No previous review carries forward.

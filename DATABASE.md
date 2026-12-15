@@ -102,3 +102,11 @@ The app can insert only storage key, uploader ID, format and digest on receipt f
 ### 2B QA follow-up · ledger 0011
 
 Run `scripts/postgres init` once before migrating from the original PR #3 head. It creates the separate foundation_rehash credential in the project cluster. Migration 0011 grants only that role execution of the password upgrade function. It adds no tables. The normal application and inspection roles retain their account restrictions. A rollback drops the function and leaves the isolated login without table access. See [access setup and limitations](ACCESS.md). All financial safeguards remain required.
+
+## Phase 04A · ledger 0012
+
+[Migration 0012](ledger/migrations/0012_member_submission.py) adds one security definer function. No table or sequence grant changes. The search path includes the owner-controlled public schema for the existing evidence trigger, after pg_catalog and before pg_temp. Execution is revoked from PUBLIC and granted to foundation_app. The role checks in config/check_database.py cover all three identities. Reversal drops only the function and preserves submissions.
+
+Django authenticates the actor and validates the signed ticket, contact, amount, decoded files, digests and total bytes. The database cannot inspect filesystem bytes. A transaction advisory lock derived from the ticket serializes inline upload retries before writing files. The function locks the active actor, checks the owner key, locks an active event and for corrections locks the owned request. The latest revision must match the form and the latest review must record a return directly or through a VP return decision. An approved expense blocks edits. Evidence rows lock in ID order. A matching count excludes duplicates and foreign files.
+
+Only previously staged rows change ownership scope. Existing files never change. The request returns to submitted, with a new numbered revision, ordered links and one audit entry. The audit targets the immutable revision and stores status, revision number, cents and image count. The existing deferred constraints validate the complete set at commit. On failure, only newly created paths confirmed unreferenced are removed. Preserve uncertain files for operator inspection. The [04A guide](PHASE04A.md) describes recovery and remaining controls for Finance.
