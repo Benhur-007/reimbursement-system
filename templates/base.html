@@ -1,21 +1,39 @@
-<!doctype html>
-<html lang="en">
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Reimbursement System</title>
-<style>
-body {font: 16px/1.5 system-ui; margin: 4vh auto; padding: 0 5%; max-width: 46rem; color:#142d37}
-nav, .actions {display:flex; align-items:center; gap:1rem; flex-wrap:wrap}
-nav {border-bottom:1px solid #cddad6; padding-bottom:1rem}
-a {color:#155e56} button {background:#155e56;color:white;padding:.55rem 1rem;border:none;border-radius:.5rem;cursor:pointer}
-input, select, button {font:inherit;max-width:100%;box-sizing:border-box}
-input,select {padding:.35rem} .errorlist {color:#953919}
-section {padding:1rem 0;border-bottom:1px solid #cddad6}
-</style>
-<nav><a href="/">Local status</a>
-{% if user.is_authenticated %}
-<a href="{% url 'account' %}">{{ user.username }}</a>
-<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sign out</button></form>
-{% endif %}</nav>
-<main>{% block content %}{% endblock %}</main>
-</html>
+{% extends "layout.html" %}
+{% block body %}
+<div class="shell">
+  <aside>
+    <div class="row">
+      {% include "parts/brand.html" %}
+      <button id="menu" aria-controls="navigation" aria-expanded="true" hidden>Menu</button>
+    </div>
+    <div id="navigation">
+      <nav aria-label="Workspace">
+        <h2>Member</h2>
+        {% include "parts/link.html" with url="account" name="Overview" icon="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z" %}
+        {% include "parts/link.html" with url="receipts" name="Private receipts" icon="M5 3l3 2 4-2 4 2 3-2v18l-3-2-4 2-4-2-3 2zM9 9h6m-6 4h4" %}
+        {% if administrator %}
+          <h2>Administration</h2>
+          {% include "parts/link.html" with url="roles" name="Manage roles" icon="M12 3l8 3v6q0 6-8 10-8-4-8-10V6zM9 12l2 2 4-4" %}
+        {% endif %}
+      </nav>
+      <div class="identity">
+        <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
+        <strong>{{ user.username }}</strong>
+        <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button>Sign out</button></form>
+      </div>
+    </div>
+  </aside>
+  <div class="workspace">
+    <header class="row">
+      <span>{% if current == 'roles' %}Administration{% elif finance_preview %}Finance{% else %}Member{% endif %} <span aria-hidden="true">/</span> {{ title }}</span>
+      <span>Local portal · CAD</span>
+    </header>
+    <main class="stack" id="main">
+      {% for message in messages %}<div role="status">{{ message }}</div>{% endfor %}
+      {% block heading %}<h1>{{ title }}</h1>{% endblock %}
+      {% block content %}{% endblock %}
+      <footer>Fictional data only · Vancouver time</footer>
+    </main>
+  </div>
+</div>
+{% endblock %}

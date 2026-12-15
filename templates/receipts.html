@@ -1,19 +1,38 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>Private receipts</h1>
-<p>Use fictional receipts only. Staging keeps images private to you. It creates no reimbursement request.</p>
-{% if error %}<p role="alert">{{ error }}</p>{% endif %}
-<form method="post" enctype="multipart/form-data">{% csrf_token %}
-<p><label>JPEG or PNG images <input type="file" name="images" accept="image/jpeg,image/png" multiple required></label></p>
-<p>Up to five images, 5 MB each and 15 MB total. Maximum 8,192 pixels per side and 16 megapixels.</p>
-<button>Store privately</button>
-</form>
-<h2>My staged images</h2>
-{% for file in staged %}
-<p><a href="{% url 'download' file.pk %}">Download image {{ file.pk }} ({{ file.image_format }})</a></p>
-{% empty %}<p>No staged images.</p>{% endfor %}
-<h2>Submitted evidence</h2>
-{% for image in linked %}
-<p><a href="{% url 'download' image.file_id %}">Request {{ image.revision.request_id }} · Revision {{ image.revision.number }} · Image {{ image.position }}</a></p>
-{% empty %}<p>No submitted evidence available.</p>{% endfor %}
+<section class="panel stack">
+  <h2>Add receipt images</h2>
+  <p>Use fictional receipts only. Storing images keeps them private to you and creates no reimbursement request.</p>
+  {% if error %}<div role="alert" tabindex="-1" id="upload-error">{{ error }} Select your files again.</div>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="stack">
+    {% csrf_token %}
+    <div class="upload">
+      <label for="images">JPEG or PNG images</label>
+      <input id="images" type="file" name="images" accept="image/jpeg,image/png" multiple required
+        aria-describedby="limits{% if error %} upload-error{% endif %}" {% if error %}aria-invalid="true"{% endif %}>
+      <small id="limits">Up to 5 images · 5 MB each · 15 MB total · 8,192 pixels per side · 16 megapixels</small>
+    </div>
+    <div id="selection" role="status"></div>
+    <div><button>Store privately</button></div>
+  </form>
+</section>
+<section class="panel">
+  <div class="row"><h2>My staged images</h2><span class="tag">Only me</span></div>
+  {% for file in staged %}
+    <div class="line row">
+      <strong>Image {{ file.pk }} · {{ file.image_format }}</strong>
+      <a href="{% url 'download' file.pk %}">Download image {{ file.pk }} ↓</a>
+    </div>
+  {% empty %}<p>No staged images. Choose a fictional receipt above to get started.</p>{% endfor %}
+</section>
+<section class="panel">
+  <h2>Submitted evidence</h2>
+  {% if finance %}<p>Includes submitted images you can read with Finance access.</p>{% endif %}
+  {% for image in linked %}
+    <div class="line row">
+      <span>Request {{ image.revision.request_id }} · Revision {{ image.revision.number }}</span>
+      <a href="{% url 'download' image.file_id %}" aria-label="Request {{ image.revision.request_id }}, revision {{ image.revision.number }}, download image {{ image.position }}">Download image {{ image.position }} ↓</a>
+    </div>
+  {% empty %}<p>No submitted evidence available.</p>{% endfor %}
+</section>
 {% endblock %}

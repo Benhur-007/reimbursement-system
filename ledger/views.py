@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError
@@ -8,6 +9,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
 from accounts.access import visible_requests
+from accounts.portal import portal
 
 from .models import AccessLog, ReceiptFile, ReceiptImage
 from .storage import FORMATS, read_verified, stage
@@ -20,7 +22,15 @@ def limit_body(get_response):
             limit = 16_000_000 if request.path_info == "/receipts/" else 128_000
             length = request.META.get("CONTENT_LENGTH") or "0"
             if not length.isdecimal() or len(length) > 10 or int(length) > limit:
-                return HttpResponse("Request too large.", status=413)
+                return render(
+                    request,
+                    "error.html",
+                    {
+                        "heading": "Request too large",
+                        "guidance": "Reduce the file size or shorten your entry and try again.",
+                    },
+                    status=413,
+                )
         return get_response(request)
 
     return middleware
@@ -45,23 +55,27 @@ def receipts(request):
         except ValidationError as exc:
             error = exc.messages[0]
         except OSError, DatabaseError:
-            return HttpResponse(
-                "Storage unavailable. Check your receipt list before retrying.", status=503
+            return render(
+                request,
+                "error.html",
+                {
+                    "heading": "Storage unavailable",
+                    "guidance": "Check your private receipt list before retrying.",
+                },
+                status=503,
             )
         else:
+            messages.success(request, "Images stored privately. No request was submitted.")
             return redirect("receipts")
-    return render(
+    return portal(
         request,
         "receipts.html",
-        {
-            "error": error,
-            "staged": ReceiptFile.objects.filter(staged_by=request.user, request=None).order_by(
-                "-id"
-            ),
-            "linked": linked_images(request.user)
-            .select_related("revision")
-            .order_by("revision__request_id", "revision__number", "position"),
-        },
+        "Private receipts",
+        error=error,
+        staged=ReceiptFile.objects.filter(staged_by=request.user, request=None).order_by("-id"),
+        linked=linked_images(request.user)
+        .select_related("revision")
+        .order_by("revision__request_id", "revision__number", "position"),
         status=400 if error else 200,
     )
 
