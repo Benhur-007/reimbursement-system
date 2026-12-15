@@ -4,18 +4,27 @@
   <div class="row"><h2>CR-026 · Fern Hill</h2><span class="tag">Closed</span></div>
   <p>Cheque · Winter workshop · Club operations</p>
   {% include "preview/expenses.html" %}
-  <div class="row"><strong>Confirmed cheque total · $125.00</strong><span class="tag">Allocations match</span></div>
-  <p>Delivery fee excluded from E-51. The $5.00 difference was released at closure.</p>
-  <a href="{% url 'log' %}">Check Internal Log →</a>
 </section>
-<section class="panel stack">
-  <h2>Payment history</h2>
-  <ol class="timeline">
-    <li><strong>Draft · Nov 28</strong><p>Two approved expenses grouped for Fern Hill.</p></li>
-    <li><strong>Submitted · Nov 30</strong><p>Cheque requisition CR-026 sent to the external payer.</p></li>
-    <li><strong>Cheque received · Dec 7</strong><p>Finance confirmed receipt.</p></li>
-    <li><strong>Handed over · Dec 8</strong><p>Handoff confirmed and individual amounts reconciled.</p></li>
-  </ol>
-  <details><summary>Other methods and holds</summary><p>E-transfers and other named methods require external confirmation. Hold a payment if evidence is missing or the split is unclear. A confirmed zero needs a reason and evidence. The portal never transfers money.</p></details>
-</section>
+<div class="columns">
+  <section class="stub stack">
+    <h2>Cheque reconciliation</h2>
+    <dl class="amounts">
+      <div><dt>Confirmed cheque</dt><dd>$125.00</dd></div>
+      <div><dt>Allocated to expenses</dt><dd>$125.00</dd></div>
+      <div><dt>Unallocated</dt><dd>$0.00</dd></div>
+    </dl>
+    <p>Delivery excluded from E-51. The $5.00 difference was released at closure.</p>
+    <a href="{% url 'log' %}">Check Internal Log →</a>
+  </section>
+  <section class="sheet stack">
+    <h2>Payment history</h2>
+    <ol class="timeline">
+      <li><strong>Draft · Nov 28</strong><p>Two approved expenses grouped for Fern Hill.</p></li>
+      <li><strong>Submitted · Nov 30</strong><p>Cheque requisition CR-026 sent to the external payer.</p></li>
+      <li><strong>Cheque received · Dec 7</strong><p>Finance confirmed receipt.</p></li>
+      <li><strong>Handed over · Dec 8</strong><p>Handoff confirmed and individual amounts reconciled.</p></li>
+    </ol>
+    <details><summary>Other methods and holds</summary><p>E-transfers and other named methods require external confirmation. Hold a payment if evidence is missing or the split is unclear. A confirmed zero needs a reason and evidence. The portal never transfers money.</p></details>
+  </section>
+</div>
 {% endblock %}

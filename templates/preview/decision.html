@@ -2,23 +2,27 @@
 {% block content %}
 <div class="row"><h2>R-106 · Printing · Revision 1</h2><span class="tag">Ready for VP</span></div>
 <div class="columns">
-  <section class="panel stack">
+  <section class="sheet stack">
     <h2>Verification</h2>
-    <p>Claimant · Sage Reed<br>Verifier · Rowan Vale · Dec 9, 2026<br>Spruce Print · One image · $80.00 verified</p>
-    <p>All flags resolved. A VP can also verify independently. Verification and decision have separate history entries.</p>
-    <h3>Available before approval</h3>
-    <div class="row">Winter workshop <strong>$75.00</strong></div>
-    <div class="row">Club operations <strong>$375.00</strong></div>
+    <div>Claimant · Sage Reed<br>Verifier · Rowan Vale</div>
+    <p>Spruce Print · One image · Dec 9, 2026<br>All flags resolved. Verification and decision have separate history entries.</p>
+    <h3 class="line">Available before approval</h3>
+    <dl class="facts">
+      <div><dt>Winter workshop</dt><dd>$75.00</dd></div>
+      <div><dt>Club operations</dt><dd>$375.00</dd></div>
+    </dl>
     <a href="{% url 'budgets' %}">Check budgets & funding →</a>
   </section>
-  <section class="panel stack">
+  <section class="stub stack">
     <h2>Proposed approval</h2>
-    <div><strong>Funding source</strong><span class="example">Club operations</span></div>
-    <div><strong>Approved amount (CAD)</strong><span class="example">78.00</span></div>
-    <div><strong>Reduction shared with member</strong><span class="example">Personal copies of $2.00 excluded.</span></div>
-    <div class="banner">This would exceed the event budget by $3.00.</div>
-    <div><strong>Private overrun justification</strong><span class="example">Additional handouts needed for late registrations.</span></div>
-    <details><summary>Return, reject or reopen</summary><p>Return with a correction message. Reject with a shared reason and no expense. Only a VP may reopen a rejection, with a separate reason.</p></details>
+    <dl class="amounts">
+      <div><dt>Club operations</dt><dd>$78.00</dd></div>
+      <div><dt>Verified</dt><dd>$80.00</dd></div>
+      <div><dt>Reduction</dt><dd>−$2.00</dd></div>
+    </dl>
+    <p><strong>Shared with member</strong><br>Personal copies of $2.00 excluded.</p>
+    <div class="note"><strong>$3.00 over the event budget</strong><br>Private justification · Additional handouts needed for late registrations.</div>
   </section>
 </div>
+<details class="sheet"><summary>Return, reject or reopen</summary><p>Return with a correction message. Reject with a shared reason and no expense. Only a VP may reopen a rejection, with a separate reason.</p></details>
 {% endblock %}

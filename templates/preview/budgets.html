@@ -1,18 +1,25 @@
 {% extends "preview/base.html" %}
 {% block content %}
-<p>Fall 2026 · CAD · Before the proposed printing decision. Each row shows a separate limit on the same spending.</p>
+<p>Fall 2026 · Before the proposed printing decision. Both limits apply to the same expenses.</p>
 <section class="panel stack">
-  <h2>Event budget and funding source</h2>
+  <h2>Spending by limit</h2>
   <table>
     <caption class="sr">Remaining balances in CAD</caption>
     <thead><tr><th>Record</th><th class="money">Opening</th><th class="money">Reserved</th><th class="money">Paid</th><th class="money">Available</th></tr></thead>
     <tbody>
-      <tr><th scope="row">Winter workshop<br><small>Event</small></th><td class="money" data-label="Opening">$200.00</td><td class="money" data-label="Reserved">$0.00</td><td class="money" data-label="Paid">$125.00</td><td class="money" data-label="Available"><strong>$75.00</strong></td></tr>
-      <tr><th scope="row">Club operations<br><small>Fund</small></th><td class="money" data-label="Opening">$500.00</td><td class="money" data-label="Reserved">$0.00</td><td class="money" data-label="Paid">$125.00</td><td class="money" data-label="Available"><strong>$375.00</strong></td></tr>
+      <tr><th scope="row">Winter workshop<small>Event</small><meter min="0" max="200" value="125" aria-label="Winter workshop paid, in CAD"></meter></th><td class="money" data-label="Opening">$200.00</td><td class="money" data-label="Reserved">$0.00</td><td class="money" data-label="Paid">$125.00</td><td class="money" data-label="Available"><strong>$75.00</strong></td></tr>
+      <tr><th scope="row">Club operations<small>Fund</small><meter min="0" max="500" value="125" aria-label="Club operations paid, in CAD"></meter></th><td class="money" data-label="Opening">$500.00</td><td class="money" data-label="Reserved">$0.00</td><td class="money" data-label="Paid">$125.00</td><td class="money" data-label="Available"><strong>$375.00</strong></td></tr>
     </tbody>
   </table>
   <p>The event defaults to Club operations. The VP confirms the fund actually charged at approval and must justify any overrun.</p>
-  <details open><summary>How the balances changed</summary><p>Approval reserved $130.00. Settlement replaced that reservation with $125.00 paid, freeing $5.00 on both records. The original approval stays in the Internal Log.</p></details>
-  <a href="{% url 'payments' %}">See the settled group →</a>
 </section>
+<div class="columns">
+  <details class="sheet" open><summary>How the balances changed</summary><p>Approval reserved $130.00. Settlement replaced that reservation with $125.00 paid, freeing $5.00 on both records. The original approval stays in the Internal Log.</p></details>
+  <section class="sheet stack">
+    <h2>Proposed printing expense</h2>
+    <p>$78.00 would exceed the event limit by $3.00. The fund would still have $297.00 available.</p>
+    {% if vp %}<a href="{% url 'decision' %}">View proposed approval →</a>{% endif %}
+  </section>
+</div>
+<a href="{% url 'payments' %}">See the settled group →</a>
 {% endblock %}

@@ -2,13 +2,13 @@
 {% block body %}
 <div class="welcome">
   <div class="cover">
-    {% include "parts/brand.html" %}
-    <div class="strap">Expense<br>reimbursements</div>
-    {% include "parts/coast.html" %}
+    <div class="row">{% include "parts/brand.html" %}{% include "parts/theme.html" %}</div>
+    {% include "parts/burnaby.html" %}
+    <div class="caption">Academic Quadrangle &nbsp; / &nbsp; Burnaby Mountain</div>
   </div>
   <main id="main">
     {% block content %}{% endblock %}
-    <footer>Local development · Fictional data only</footer>
+    <footer>Independent club project · Fictional data only</footer>
   </main>
 </div>
 {% endblock %}

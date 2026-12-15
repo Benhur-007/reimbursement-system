@@ -1,46 +1,54 @@
 {% extends "base.html" %}
 {% block heading %}
-<div class="row">
-  <div>
-    <p class="eyebrow">Welcome, {{ user.first_name|default:user.username }}</p>
-    <h1>{{ title }}</h1>
-  </div>
+<div class="row heading">
+  <h1>{{ title }}</h1>
   <a class="button" href="{% url 'purchase' %}"><span aria-hidden="true">＋</span> New purchase</a>
 </div>
 {% endblock %}
 {% block content %}
-<section class="summary" aria-label="Summary">
-  <div>
-    {% if rows %}
-      <span class="folio">Total requested · CAD</span>
-      <strong>${{ total }}</strong>
-      <p>{{ rows|length }} purchase{{ rows|pluralize }}{% if corrections %} &nbsp; / &nbsp; <a href="#purchases">{{ corrections }} to correct ↓</a>{% endif %}</p>
-    {% else %}
-      <h2>No purchases yet</h2>
-      <p>Start a request with a receipt. You’ll get a reference to track it here.</p>
-    {% endif %}
-  </div>
-  {% include "parts/burnaby.html" %}
-</section>
 {% if rows %}
-<section class="book" id="purchases">
-  <div class="row"><h2>Your purchases</h2><small>{% if corrections %}Corrections first{% else %}Latest updates first{% endif %}</small></div>
-  {% for row in rows %}
-  <article class="purchase-row{% if row.editable %} attention{% endif %}">
-    <span class="reference">R-{{ row.request_id }}</span>
-    <div>
-      <h3><a href="{% url 'tracking' row.request_id %}">{{ row.purpose }} <span aria-hidden="true">↗</span></a></h3>
-      <small>{{ row.event.name }} · Revision {{ row.number }}</small>
+<section class="book stack">
+  <div class="balance row">
+    <div><h2>Total requested</h2><strong>${{ total }}</strong> <small>CAD</small></div>
+    <p>Across {{ rows|length }} purchase{{ rows|pluralize }} · Latest revisions</p>
+  </div>
+  <div id="filters" class="row" hidden>
+    <div class="tabs">
+      <button type="button" aria-pressed="true" id="all">All purchases</button>
+      {% if corrections %}<button type="button" aria-pressed="false" id="returned">Needs correction ({{ corrections }})</button>{% endif %}
     </div>
-    <div class="stage">
-      <strong>{{ row.label }}</strong>
-      <small>Updated {{ row.updated|date:"M j, Y" }}</small>
-    </div>
-    <strong class="figure">${{ row.amount }}</strong>
-    {% if row.editable %}<div class="row note"><span>{{ row.message }}</span><a href="{% url 'correction' row.request_id %}">Correct R-{{ row.request_id }} →</a></div>{% endif %}
-  </article>
-  {% endfor %}
+    <label class="search"><span class="sr">Find a purchase by reference, purpose or event</span>
+      <svg aria-hidden="true" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" fill="none"><circle cx="8" cy="8" r="6"/><path d="M12 12l6 6"/></svg>
+      <input type="search" placeholder="Find a purchase" id="find">
+    </label>
+  </div>
+  <div id="matches" class="sr" role="status"></div>
+  <table class="purchases">
+    <caption class="sr">Purchases with corrections first, then latest updates</caption>
+    <thead><tr><th>Purchase</th><th>Updated</th><th>Status</th><th class="money">Requested</th></tr></thead>
+    {% for row in rows %}
+    <tbody {% if row.editable %}class="attention"{% endif %}>
+      <tr>
+        <th scope="row">
+          <a href="{% url 'tracking' row.request_id %}">{{ row.purpose }} <span aria-hidden="true">↗</span></a>
+          <small>R-{{ row.request_id }} · {{ row.event.name }} · Revision {{ row.number }}</small>
+        </th>
+        <td data-label="Updated">{{ row.updated|date:"M j, Y" }}</td>
+        <td data-label="Status"><span class="tag{% if row.editable %} warning{% endif %}">{{ row.label }}</span></td>
+        <td data-label="Requested" class="money"><strong>${{ row.amount }}</strong></td>
+      </tr>
+      {% if row.editable %}<tr><td colspan="4" class="feedback"><div class="row note"><span>{{ row.message }}</span><a href="{% url 'correction' row.request_id %}">Correct R-{{ row.request_id }} →</a></div></td></tr>{% endif %}
+    </tbody>
+    {% endfor %}
+  </table>
+  <div hidden id="no-match"><h2>No matching purchases</h2><button class="secondary" type="button">Clear filters</button></div>
+</section>
+{% else %}
+<section class="empty">
+  <svg viewBox="0 0 80 68" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path fill="#d9e7e3" d="M8 54V15h24l8 7h32v32z"/><path fill="#fff" d="M21 46V5h38v41z"/><path d="M29 15h22m-22 7h13"/><path fill="#bbd6cc" d="M2 31h76l-7 28H9z"/><path d="M34 42h12"/></svg>
+  <h2>No purchases yet</h2>
+  <p>Start a purchase with your first receipt. You’ll get a reference to track it here.</p>
 </section>
 {% endif %}
-<div class="row"><span>{{ count }} private image{{ count|pluralize }} available</span><a href="{% url 'receipts' %}">Receipt library →</a></div>
+<div class="library-link row"><span>{{ count }} private image{{ count|pluralize }} available</span><a href="{% url 'receipts' %}">Receipt library →</a></div>
 {% endblock %}

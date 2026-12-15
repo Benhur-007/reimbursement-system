@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block content %}
-<p>Only grant access to authorized accounts. Changes and reasons enter the audit history. Keep personal details out of reasons.</p>
+<p>Every change includes your reason in the audit history. Leave out personal details.</p>
 {% if problem %}<div role="alert" tabindex="-1">{{ problem }}</div>{% endif %}
-<div class="columns">
-  <section class="panel stack">
+<div class="columns roles">
+  <section class="sheet stack">
     <h2>Grant access</h2>
     <form method="post" class="stack">
       {% csrf_token %}
@@ -11,12 +11,12 @@
       <button>Grant role</button>
     </form>
   </section>
-  <section class="panel">
+  <section class="sheet stack">
     <h2>Active grants</h2>
     <p>Keep at least one permanent administrator.</p>
     {% for grant in grants %}
       <div class="line">
-        <div class="row"><strong>{{ grant.account.username }}</strong><span class="tag">{{ grant.get_role_display }}</span></div>
+        <div class="row"><strong>{{ grant.account.username }}</strong><span class="role">{{ grant.get_role_display }}</span></div>
         <small>{% if grant.expires_at %}Expires {{ grant.expires_at|date:"M j, Y · H:i" }}{% else %}No expiry{% endif %}</small>
         <details>
           <summary>Revoke<span class="sr"> {{ grant.get_role_display }} from {{ grant.account.username }}</span></summary>
@@ -31,7 +31,7 @@
     {% endfor %}
   </section>
 </div>
-<details class="panel">
+<details class="sheet">
   <summary>Active accounts ({{ accounts|length }})</summary>
   <p>Every account has member access. The local operator creates accounts.</p>
   {% for account in accounts %}<div class="line row"><strong>{{ account.username }}</strong> {{ account.get_full_name }}</div>{% endfor %}

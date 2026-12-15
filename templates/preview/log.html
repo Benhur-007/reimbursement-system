@@ -5,11 +5,14 @@
   <div class="row"><h2>Fern Hill · Winter workshop</h2><span class="tag">Settled</span></div>
   <p>Approved Nov 27, 2026 · Charged to Club operations</p>
   {% include "preview/expenses.html" %}
-  <details open><summary>Why the amounts differ</summary><p>The VP excluded $10.00 of personal items from supplies. The external payer excluded a further $5.00 for delivery.</p></details>
+  <div class="columns">
+    <p><strong>E-51 · Approval reduced by $10.00</strong><br>The VP excluded personal items from supplies.</p>
+    <p><strong>E-51 · Payment reduced by $5.00</strong><br>The external payer excluded delivery.</p>
+  </div>
   <a href="{% url 'payments' %}">View requisition CR-026 →</a>
 </section>
-<section class="panel stack">
-  <h2>Creating a requisition</h2>
+<details class="sheet">
+  <summary>Creating a requisition</summary>
   <p>Group open expenses for one payee. Exclude expenses already grouped or settled and never process your own. Record the unique cheque reference before submitting the draft.</p>
-</section>
+</details>
 {% endblock %}

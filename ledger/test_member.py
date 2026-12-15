@@ -29,12 +29,12 @@ from .test_evidence import picture
 from .test_permissions import connect_as
 
 
-def returned(revision, reviewer):
+def returned(revision, reviewer, message="Show the full total."):
     Review.objects.create(
         revision=revision,
         reviewer=reviewer,
         returned=True,
-        member_message="Show the full total.",
+        member_message=message,
         private_note="Never shared with claimant",
     )
     Request.objects.filter(pk=revision.request_id).update(status=RequestStatus.CORRECTION)
