@@ -2,7 +2,7 @@
 
 [Requirements](Milestone%200A%20-%20Requirements%20Assessment.md) · [Architecture](Milestone%200B%20-%20Technical%20Architecture.md)
 
-**Design baseline.** These describe the intended system. The [2B checkpoint](ACCESS.md) adds accounts, role management and private evidence to the status page. Section 3 separates the migrated schema from later work. Member submission and correction are live in 04A. Finance transitions remain planned. Edit the Mermaid text below in this file. Use a Mermaid-capable Markdown preview or [GitHub’s Markdown viewer](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) when available. The older PNG is an overview only.
+**Design baseline.** These describe the intended system. The [2B checkpoint](ACCESS.md) adds accounts, role management and private evidence to the status page. Section 3 separates the migrated schema from later work. Member submission and correction are live in 04A. Finance review and approval are live in 04B. Payments remain planned. Edit the Mermaid text below in this file. Use a Mermaid-capable Markdown preview or [GitHub’s Markdown viewer](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) when available. The older PNG is an overview only.
 
 ## Running foundation · 0C.3
 
@@ -40,7 +40,7 @@ flowchart TD
 
 The server takes the actor from the session. An administrator needs a separate Finance grant for other members' submitted files. Private stages are visible only to their owner. The 04A submission transaction links evidence to a revision.
 
-## Running interface · Phase 04A
+## Running interface · Phase 04B
 
 ```mermaid
 flowchart TD
@@ -65,14 +65,46 @@ flowchart TD
     Evidence --> Save[Lock owner and recheck key, event, request and files]
     Save -->|Commit revision, evidence and audit| Personal
     Save -->|Roll back and check new files| Retry
-    Grants -->|Finance reviewer or VP| Staff[Queue, verification, log, payments and budgets]
-    Grants -->|VP only| Decision[Decision example]
+    Grants -->|Finance reviewer or VP| Staff[Review queue, Internal Log and balances]
+    Grants -->|VP only| Catalog[Manage budgets, funds and categories]
     Grants -->|Missing required grant| Denied[HTTP 403]
-    Staff --> Preview[Read-only preview templates]
-    Decision --> Preview
+    Staff --> Preview[Read-only payments preview]
+    Staff --> Review[Inspect current evidence on another member’s claim]
+    Review -->|Return with reason| Personal
+    Review -->|Verify and resolve warnings| Ready[Ready for VP]
+    Ready -->|VP return or reject| Personal
+    Ready -->|VP approves| Expense[One approved expense]
+    Expense --> Personal
+    Expense --> Staff
 ```
 
-[Phase 03 screens](INTERFACE.md) use the 2B services above. Role checks run on the server. The preview paths accept GET and HEAD only and read no purchase records. See [04A](PHASE04A.md) for active member paths. Finance and external settlement flows remain planned.
+Only payments use the read-only preview handler. A VP may perform both steps on a different member’s purchase. Opening a page never moves a request. See [04B](PHASE04B.md).
+
+### Approval and correction serialization
+
+```mermaid
+sequenceDiagram
+    participant VP
+    participant App as Django
+    participant DB as PostgreSQL
+    VP->>App: Open a verified revision
+    App->>DB: Read review and term balances
+    App-->>VP: Signed record and available amounts
+    VP->>App: Confirm amount, source and reasons
+    App->>App: Check session, ticket, fields and image digests
+    App->>DB: finance_action
+    DB->>DB: Lock actor, event, fund, request and current grant
+    Note over DB: Correction also locks the request and requires a return
+    DB->>DB: Recheck authority, owner, revision, review, flags and balances
+    alt Stale or invalid
+        DB-->>App: No approval
+        App-->>VP: Review updated information
+    else Eligible
+        DB->>DB: Commit decision, expense, status and audit together
+        DB-->>App: Approved
+        App-->>VP: Internal Log
+    end
+```
 
 ## 1. Architecture · What communicates?
 
@@ -294,9 +326,8 @@ Compare with transaction boundaries and integration tests. A failed authorizatio
 ```mermaid
 stateDiagram-v2
     [*] --> Submitted
-    Submitted --> InReview : Finance or VP starts review
-    InReview --> ReadyForVP : Verify current evidence
-    InReview --> NeedsCorrection : Return with reason
+    Submitted --> ReadyForVP : Verify current evidence
+    Submitted --> NeedsCorrection : Return with reason
     ReadyForVP --> NeedsCorrection : Return with reason
     NeedsCorrection --> Submitted : Owner submits new revision
     ReadyForVP --> Rejected : VP gives reason

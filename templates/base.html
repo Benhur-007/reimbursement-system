@@ -17,11 +17,10 @@
           {% include "parts/link.html" with url="roles" name="Manage roles" icon="M12 3l8 3v6q0 6-8 10-8-4-8-10V6zM9 12l2 2 4-4" %}
         {% endif %}
         {% if finance %}
-          <h2>Finance previews</h2>
+          <h2>Finance</h2>
           {% include "parts/link.html" with url="queue" name="Review queue" icon="M4 6h16M4 12h16M4 18h10" %}
-          {% if vp %}{% include "parts/link.html" with url="decision" name="VP decision" icon="M4 12l6 6L20 6" %}{% endif %}
           {% include "parts/link.html" with url="log" name="Internal Log" icon="M5 3h15v18H5zM9 3v18m4-12h3m-3 4h3" %}
-          {% include "parts/link.html" with url="payments" name="Payments" icon="M2 5h20v14H2zM2 10h20M6 15h3" %}
+          {% include "parts/link.html" with url="payments" name="Payments preview" icon="M2 5h20v14H2zM2 10h20M6 15h3" %}
           {% include "parts/link.html" with url="budgets" name="Budgets & funding" icon="M4 20V9h4v11zM10 20V4h4v16zM16 20v-7h4v7z" %}
         {% endif %}
       </nav>

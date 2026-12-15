@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="post" class="sheet stack editor">
+  {% csrf_token %}<input type="hidden" name="ticket" value="{{ ticket }}">
+  {% include "parts/fields.html" %}
+  <div class="actions"><button>Save changes</button><a href="{% url 'budgets' %}">Cancel</a></div>
+</form>
+{% endblock %}

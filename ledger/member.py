@@ -26,7 +26,7 @@ from .submission import Conflict, PurchaseForm, available, submit, ticket, unpac
 
 
 def dollars(cents):
-    return f"{cents // 100}.{cents % 100:02d}"
+    return ("-" if cents < 0 else "") + f"{abs(cents) // 100}.{abs(cents) % 100:02d}"
 
 
 def history(user):

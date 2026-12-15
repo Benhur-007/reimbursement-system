@@ -188,3 +188,78 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 });
+
+// Load the selected image through the audited, private attachment endpoint.
+document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("[data-inspect]").forEach(inspectReceipt);
+});
+
+function inspectReceipt(section) {
+  const button = section.querySelector("button");
+  const link = section.querySelector("a");
+  const display = section.querySelector("[aria-live]");
+  const label = button.textContent;
+  button.hidden = false;
+  button.setAttribute("aria-expanded", "false");
+  button.addEventListener("click", async () => {
+    if (display.querySelector("img")) {
+      display.replaceChildren();
+      button.textContent = label;
+      button.setAttribute("aria-expanded", "false");
+      return;
+    }
+    button.disabled = true;
+    display.textContent = "Loading receipt…";
+    let url;
+    try {
+      const response = await fetch(link.href, {cache: "no-store", redirect: "error"});
+      if (!response.ok || !["image/png", "image/jpeg"].includes(response.headers.get("Content-Type"))) {
+        throw new Error();
+      }
+      const image = new Image();
+      image.alt = label.replace("View", "Receipt");
+      url = URL.createObjectURL(await response.blob());
+      image.src = url;
+      await image.decode();
+      display.replaceChildren(image);
+      button.textContent = label.replace("View", "Hide");
+      button.setAttribute("aria-expanded", "true");
+    } catch {
+      display.textContent = "Can’t open this receipt. Check your access or ask for a replacement.";
+    } finally {
+      if (url) URL.revokeObjectURL(url);
+      button.disabled = false;
+    }
+  });
+}
+
+// Keep the projection exact beyond Number.MAX_SAFE_INTEGER. PostgreSQL rechecks both balances.
+document.addEventListener("DOMContentLoaded", () => {
+  const balances = document.getElementById("balances");
+  if (!balances) return;
+  const limits = JSON.parse(balances.textContent);
+  const amount = document.getElementById("id_amount");
+  const fund = document.getElementById("id_fund");
+  const output = document.getElementById("after-approval");
+  const money = value => {
+    const digits = (value < 0n ? -value : value).toString().padStart(3, "0");
+    return (value < 0n ? "-$" : "$") + digits.slice(0, -2) + "." + digits.slice(-2);
+  };
+  function project() {
+    const parts = /^(\d{1,17})(?:\.(\d{1,2}))?$/.exec(amount.value.trim());
+    output.hidden = !parts || !fund.value;
+    if (output.hidden) return;
+    const cents = BigInt(parts[1] + (parts[2] || "").padEnd(2, "0"));
+    const eventLeft = BigInt(limits.event) - cents;
+    const fundLeft = BigInt(limits[fund.value]) - cents;
+    const over = eventLeft < 0n || fundLeft < 0n;
+    output.classList.toggle("over", over);
+    output.textContent = "After approval · Event " + money(eventLeft) + " · Fund " + money(fundLeft)
+      + (over ? " · Justification required" : "");
+  }
+  [amount, fund].forEach(field => field.addEventListener("input", () => {
+    document.getElementById("id_checked").checked = false;
+    project();
+  }));
+  project();
+});

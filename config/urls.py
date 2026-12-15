@@ -2,7 +2,7 @@ from django.contrib.auth.views import LogoutView
 from django.urls import path
 
 from accounts import views
-from ledger import member
+from ledger import finance, member
 from ledger.previews import SCREENS, preview
 from ledger.views import download, receipts
 
@@ -10,6 +10,12 @@ from .views import asset, home
 
 urlpatterns = [
     *[path(f"preview/{screen}/", preview, name=screen) for screen in SCREENS],
+    path("finance/", finance.queue, name="queue"),
+    path("finance/requests/<int:pk>/", finance.verification, name="verification"),
+    path("finance/log/", finance.log, name="log"),
+    path("finance/budgets/", finance.budgets, name="budgets"),
+    path("finance/budgets/<str:kind>/", finance.catalog, name="catalog"),
+    path("finance/budgets/<str:kind>/<int:pk>/", finance.catalog, name="edit-catalog"),
     path("assets/portal.css", asset, {"filename": "portal.css"}, name="portal-css"),
     path("assets/portal.js", asset, {"filename": "portal.js"}, name="portal-js"),
     path("receipts/", receipts, name="receipts"),

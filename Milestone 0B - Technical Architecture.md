@@ -97,3 +97,7 @@ See [local identity and evidence](ACCESS.md) for the implemented permissions, li
 ## Phase 04A implementation
 
 [Member submission](ledger/submission.py) and [owner views](ledger/member.py) now implement the first transaction above using the existing evidence store, signed Django forms and [ledger 0012](DATABASE.md#phase-04a--ledger-0012). A direct upload uses the same private staging rules inside the purchase transaction. Existing stages and the current revision’s unchanged evidence may be selected together. Only the latest revision per purchase contributes to the dashboard. A closed allocation is the only source of a final reimbursement. The [updated diagrams](Milestone%200B%20-%20Diagrams.md) distinguish live member paths from planned Finance actions. The remaining approval and settlement transactions are still mandatory before those writes.
+
+## 04B implementation
+
+The [04B guide](PHASE04B.md) and [database notes](DATABASE.md#phase-04b--ledger-0013) supersede earlier deferred submission and Finance statements. Django renders signed forms over the existing tables. The database serializes Finance writes and checks grant, revision and balances inside the transaction. Browser projections use integer cents for feedback only. The [editable diagram](Milestone%200B%20-%20Diagrams.md) shows the lock order and retry paths. Payment state diagrams describe future work.

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+{% for kind,title,rows in groups %}
+<section class="panel stack">
+  <div class="row"><h2>{{ title }}</h2>
+  {% if vp %}<a href="{% url 'catalog' kind %}">+ Add {% if kind == "event" %}event budget{% else %}funding source{% endif %}</a>{% endif %}</div>
+  {% if rows %}
+  <table>
+    <caption class="sr">{{ title }} in CAD</caption>
+    <thead><tr><th>Name</th><th class="money">Allocation</th><th class="money">Reserved</th><th class="money">Spent</th><th class="money">Available</th></tr></thead>
+    {% for row in rows %}{% with item=row.item %}
+    <tbody><tr>
+      <th scope="row">{% if vp %}<a href="{% url 'edit-catalog' kind item.pk %}">{{ item.name }} ↗</a>{% else %}{{ item.name }}{% endif %}
+        <small>{{ item.term }}{% if kind == "event" %} · {{ item.default_fund.name }}{% endif %}{% if not item.active %} · Inactive{% endif %}</small>
+        {% if row.over %}<small class="over">Over budget</small>{% elif row.maximum %}<meter aria-label="{{ item.name }} committed" min="0" max="{{ row.maximum }}" value="{{ row.used }}"></meter>{% endif %}
+      </th>
+      <td data-label="Allocation" class="money"><strong>${{ row.allocation }}</strong></td>
+      <td data-label="Reserved" class="money"><strong>${{ row.reserved }}</strong></td>
+      <td data-label="Spent" class="money"><strong>${{ row.spent }}</strong></td>
+      <td data-label="Available" class="money"><strong {% if row.over %}class="over"{% endif %}>{{ row.available }}</strong></td>
+    </tr></tbody>
+    {% endwith %}{% endfor %}
+  </table>
+  {% else %}<p>No {{ title|lower }} yet.{% if kind == "event" and vp %} Add a funding source first.{% endif %}</p>{% endif %}
+</section>
+{% endfor %}
+<section class="stack sheet">
+  <div class="row"><h2>Categories</h2>{% if vp %}<a href="{% url 'catalog' 'category' %}">+ Add category</a>{% endif %}</div>
+  <div class="actions">
+    {% for item in categories %}
+    <span>{% if vp %}<a href="{% url 'edit-catalog' 'category' item.pk %}">{{ item.name }} ↗</a>{% else %}{{ item.name }}{% endif %}{% if not item.active %} · Inactive{% endif %}</span>
+    {% empty %}No categories yet.{% endfor %}
+  </div>
+</section>
+{% endblock %}

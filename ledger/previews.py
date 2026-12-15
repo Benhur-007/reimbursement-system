@@ -8,17 +8,8 @@ from django.views.decorators.http import require_safe
 from accounts.access import FINANCE, roles
 from accounts.portal import portal
 
-from .models import Role
-
 # URL name, heading and additional grant required.
-SCREENS = {
-    "queue": ("Review queue", FINANCE),
-    "verification": ("Verify a receipt", FINANCE),
-    "decision": ("VP decision", {Role.VP}),
-    "log": ("Internal Log", FINANCE),
-    "payments": ("Payments & requisitions", FINANCE),
-    "budgets": ("Budgets & funding", FINANCE),
-}
+SCREENS = {"payments": ("Payments & requisitions", FINANCE)}
 
 
 @never_cache

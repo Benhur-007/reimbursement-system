@@ -76,3 +76,7 @@ These resolve open cases for the first version. They are project choices, not As
 ## Phase 04A · Implemented member rules
 
 Each successful form gets one stable reference. A retry with the same signed action returns that reference. A separate new form represents an independent purchase. Similarity warnings for human review remain a Finance concern. The event must be active. Contact is a valid email and never controls ownership. Enter positive CAD dollars with up to two decimals. Select one to five images, up to 5 MB each and 15 MB combined, including retained files. The overview counts the latest amount once per purchase. Only an owned request marked for correction with a return on the latest revision can be resubmitted. Earlier images, amounts and feedback stay available. No previous review carries forward.
+
+## 04B acceptance boundary
+
+Finance checks each current image manually. A reviewer or VP can return incomplete evidence without inventing receipt details. Forwarding records merchant, date, subtotal, tax, total, category and warning resolutions. A VP may verify independently and then decide in a separate action. A VP can return, reject or reopen with a member-facing explanation. Reopening leads to correction, never directly to approval. Approval requires a positive amount up to the request, a same-term active fund and confirmation against current balances. A reduction needs a shared explanation and an overrun needs a separate private justification. The Internal Log counts one expense per approval. No payment action is available.
