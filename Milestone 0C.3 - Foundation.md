@@ -1,5 +1,7 @@
 # 0C.3 · Local Django foundation
 
+This is the historical 0C checkpoint. On the 2A branch, follow [current setup and checks](DATABASE.md) first.
+
 ## Run the existing setup
 
 From the project folder on this Mac, on a branch containing the foundation, run these commands if the page isn't already open.

@@ -10,9 +10,13 @@ Branch `codex/2a-database` starts at b416313. [Foundation review and closure](Mi
 - Internal records drive reports. Sheets export and report files are deferred. Finance creates a requisition for one payee through a payment group, with a unique cheque number before submission. Keep requested, approved and final paid amounts separate. No workflow, external payments or AI in this change.
 - Proposed local changes use existing Django, Psycopg and PostgreSQL only. Harden bootstrap and existing grants, deny runtime writes to schema history, restrict audit records to append and read, and add an inspection login limited to selected fictional data. Keep the private Unix socket. Optional DBeaver and a Unix socket JDBC adapter are separate learning tools. No installations or TCP listener planned.
 
-## Resume
+## Resume · 14 December 2026
 
-0C verified and merged. Bootstrap recovery, permission migration 0001 and two PostgreSQL role tests passed. Next migrate and test business records incrementally. Check `git status -sb`, `git log -4 --oneline`, `scripts/postgres status` and `.venv/bin/python manage.py showmigrations` before continuing. Inspect unstaged work before repeating a step. Re-run `scripts/check` after migrations. Update the editable ERD, learning log and remaining risks before independent review.
+**Checkpoint for independent review.** 0C is closed. 2A has 17 new business tables, seven new migrations including the account constraint, and [editable ERDs](Milestone%200B%20-%20Diagrams.md). No known unfinished schema edits. Keep the branch separate until reviewed. Check `git status -sb`, `git log -7 --oneline`, `scripts/postgres status` and `.venv/bin/python manage.py showmigrations` before continuing. Inspect local changes before repeating steps. Do not run the original 0C bootstrap on the upgraded database.
+
+- **Verified on the configured Mac.** Ruff, Django configuration and migration checks, 32 tests including desktop and mobile Chrome, plus `scripts/check-bootstrap` passed. All 23 migrations applied. The ERDs match the 17 ledger tables and 30 single-column foreign keys. Two additional composite keys enforce matching terms and owners on existing links. Mermaid rendering was not checked in a GUI.
+- **Database verification.** Fresh setup, repeat initialization with sentinel data, missing-key refusal, application and reader permissions, and migration reversal to ledger 0002 and reapplication on empty disposable tables passed. Separate connections racing the same approval, grouping and settlement produced one winner each. The two financial examples reconciled. Direct SQL confirmed that 12,400 cents rolled back with both allocations still unknown, then 12,500 committed against 13,000 approved. The reader queries ran successfully. No development users, requests or test database remained.
+- **Outstanding.** Independent review should rerun both check scripts and inspect grants, migrations and deferred constraints. DBeaver and populated backup restoration are untested. Next address role administration, ownership and correction rules before enabling writes. File handling, member pages, financial services, complete audit coverage, performance and reporting remain later work. No AI or paid services introduced.
 
 ### Local setup and interruption recovery
 
@@ -51,3 +55,25 @@ Twenty-four ledger tests passed before applying 0004–0005. Schema only. No app
 ### Unreadable evidence · ledger 0006
 
 A return requires a member message and can omit unreadable details. A completed verification still requires a merchant, date, category and positive verified amount. A returned review cannot authorize an expense. Nine financial tests passed before migration. If returns with missing details exist, reversing 0006 to required columns would fail. Preserve the records and use a forward migration.
+
+## Read-only inspection
+
+The local `foundation_reader` login has selected [PostgreSQL table and column grants](https://www.postgresql.org/docs/17/sql-grant.html). It can inspect the catalog, request IDs and statuses, revision amounts, ordered image links, approved expenses and selected payment fields. It cannot read logins, sessions, contact addresses, submission keys, file keys, private notes or history. It cannot write business data even if a client changes the read-only session default.
+
+For optional [DBeaver PostgreSQL setup](https://dbeaver.com/docs/dbeaver/Database-driver-PostgreSQL/), use a dedicated driver configuration. The [pgJDBC Unix socket instructions](https://jdbc.postgresql.org/documentation/use/#unix-sockets) describe the additional junixsocket library. Neither GUI nor adapter is a project dependency or installed by these steps.
+
+1. Start the cluster. Choose database `foundation_dev`, user `foundation_reader`, port 5432 and localhost as the JDBC host placeholder. Supply only the private password from `.local/keys/reader` through the local password prompt. Keep it out of URLs and screenshots.
+2. With the optional adapter available, set driver property `socketFactory` to `org.newsclub.net.unix.AFUNIXSocketFactory$FactoryArg`. Set `socketFactoryArg` to the absolute path printed by `printf '%s\n' "$PWD/.local/socket/.s.PGSQL.5432"` from the project root. Enable read-only mode and leave other databases hidden. Do not change PostgreSQL networking or enable a tunnel if the driver fails.
+3. Verify the result before inspecting anything. Expect foundation_reader, foundation_dev, NULL, an empty listener string and on. Use the columns listed in [the exercises](LEARNING.md) where full-table browsing is restricted.
+
+```sql
+SELECT current_user, current_database(), inet_server_addr(),
+       current_setting('listen_addresses'), current_setting('transaction_read_only');
+```
+
+The DBeaver GUI connection remains untested. The login and socket can also be checked with the bundled client on the configured Mac.
+
+```zsh
+PGPASSWORD="$(cat .local/keys/reader)" .local/Postgres.app/Contents/Versions/17/bin/psql -X \
+  -h "$PWD/.local/socket" -p 5432 -U foundation_reader -d foundation_dev
+```
