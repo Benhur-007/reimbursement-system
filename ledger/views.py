@@ -77,7 +77,7 @@ def receipts(request):
         "receipts.html",
         "Private receipts",
         error=error,
-        staged=ReceiptFile.objects.filter(staged_by=request.user, request=None).order_by("-id"),
+        staged=ReceiptFile.objects.filter(staged_by=request.user, request=None).order_by("id"),
         linked=linked_images(request.user)
         .select_related("revision")
         .order_by("revision__request_id", "revision__number", "position"),
@@ -88,9 +88,20 @@ def receipts(request):
 @never_cache
 @login_required
 @require_safe
-def download(request, pk):
+def download(request, pk=None, image_pk=None):
     receipt = None
-    if pk <= 2**63 - 1:
+    filename = "receipt"
+    if image_pk is not None and image_pk <= 2**63 - 1:
+        image = (
+            linked_images(request.user)
+            .select_related("revision", "file")
+            .filter(pk=image_pk)
+            .first()
+        )
+        if image:
+            receipt = image.file
+            filename = f"R-{receipt.request_id}-revision-{image.revision.number}-image-{image.position}"
+    elif pk is not None and pk <= 2**63 - 1:
         receipt = (
             ReceiptFile.objects.filter(pk=pk)
             .filter(
@@ -115,7 +126,7 @@ def download(request, pk):
         return HttpResponse("Receipt unavailable.", status=503)
     response = HttpResponse(data, content_type=FORMATS[receipt.image_format][0])
     response["Content-Disposition"] = (
-        f'attachment; filename="receipt.{receipt.image_format.lower()}"'
+        f'attachment; filename="{filename}.{receipt.image_format.lower()}"'
     )
     response["Content-Security-Policy"] = "default-src 'none'; sandbox"
     return response

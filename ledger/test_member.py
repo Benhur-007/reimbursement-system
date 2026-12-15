@@ -347,3 +347,45 @@ class MemberPageTests(MemberCase):
         self.assertEqual(page.context["ticket"], self.fields["ticket"])
         self.assertFalse(Request.objects.exists())
         self.create()
+
+    def test_positions_follow_revision_even_when_file_numbers_differ(self):
+        stage(self.other, [picture(), picture()])
+        row = self.create()
+        first, second = row.images.all()
+        self.assertGreater(first.file_id, 2)
+        returned(row, self.other)
+        edit = self.client.get(self.correct)
+        self.assertContains(edit, "Keep image 1 · PNG")
+        self.assertContains(edit, "Keep image 2 · JPEG")
+
+        def check_links(page, image, number, position):
+            name = f"Request R-{row.request_id}, revision {number}, download image {position}"
+            url = f"/receipts/images/{image.pk}/"
+            self.assertContains(page, f'href="{url}" aria-label="{name}"')
+            response = self.client.get(url)
+            self.assertIn(
+                f"R-{row.request_id}-revision-{number}-image-{position}.",
+                response["Content-Disposition"],
+            )
+            self.assertEqual(
+                response.content, self.client.get(f"/receipts/{image.file_id}/").content
+            )
+
+        for page in (edit, self.client.get(self.detail), self.client.get("/receipts/")):
+            check_links(page, second, 1, 2)
+        self.client.post(
+            self.correct,
+            dict(
+                self.fields,
+                ticket=edit.context["ticket"],
+                evidence=[second.file_id],
+                images=picture(),
+            ),
+        )
+        kept = Revision.objects.get(number=2).images.first()
+        self.assertEqual(kept.file_id, second.file_id)
+        page = self.client.get(self.detail)
+        check_links(page, second, 1, 2)
+        check_links(page, kept, 2, 1)
+        self.client.force_login(self.other)
+        self.assertEqual(self.client.get(f"/receipts/images/{kept.pk}/").status_code, 404)

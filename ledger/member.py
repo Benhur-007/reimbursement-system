@@ -241,7 +241,6 @@ def purchase(request, pk=None):
                 )
     # Retain the submitted order of existing images when a member edits only text.
     stages = available(user, None).order_by("id")
-    files = ([image.file for image in previous.images.all()] if previous else []) + list(stages)
     return portal(
         request,
         "purchase.html",
@@ -252,6 +251,6 @@ def purchase(request, pk=None):
         ticket=token,
         selected=selected,
         error=error,
-        files=files,
+        stages=stages,
         events=form.fields["event"].queryset.exists(),
     )

@@ -20,8 +20,8 @@
   <div class="row"><h2>My staged images</h2><span class="tag">Only me</span></div>
   {% for file in staged %}
     <div class="line row">
-      <strong>Image {{ file.pk }} · {{ file.image_format }}</strong>
-      <a href="{% url 'download' file.pk %}">Download image {{ file.pk }} ↓</a>
+      <strong>Private upload {{ forloop.counter }} · {{ file.image_format }}</strong>
+      <a href="{% url 'download' file.pk %}">Download image {{ forloop.counter }} ↓</a>
     </div>
   {% empty %}<p>No staged images. Choose a fictional receipt above to get started.</p>{% endfor %}
 </section>
@@ -30,8 +30,8 @@
   {% if finance %}<p>Includes submitted images you can read with Finance access.</p>{% endif %}
   {% for image in linked %}
     <div class="line row">
-      <span>Request {{ image.revision.request_id }} · Revision {{ image.revision.number }}</span>
-      <a href="{% url 'download' image.file_id %}" aria-label="Request {{ image.revision.request_id }}, revision {{ image.revision.number }}, download image {{ image.position }}">Download image {{ image.position }} ↓</a>
+      <span>Request R-{{ image.revision.request_id }} · Revision {{ image.revision.number }}</span>
+      {% include "parts/image-link.html" %}
     </div>
   {% empty %}<p>No submitted evidence available.</p>{% endfor %}
 </section>

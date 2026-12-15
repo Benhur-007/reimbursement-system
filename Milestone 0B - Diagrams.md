@@ -52,11 +52,17 @@ flowchart TD
     Grants -->|Administrator| Access[Active accounts and audited grants]
     Member --> Personal[Own purchases and revision history]
     Member --> Form[Signed new or correction form]
-    Form --> Check{Owner, current return if editing, valid evidence?}
-    Check -->|No| Retry[Show error or reopen latest]
-    Check -->|Yes| Lock[Lock retry key and check for prior result]
+    Form --> Signed{Owned target and valid signed action?}
+    Signed -->|No| Retry[Show error or reopen latest]
+    Signed -->|Yes| Prior{Owner already used this key?}
+    Prior -->|Yes| Personal
+    Prior -->|No| Check{Current revision, eligible action and valid fields and count?}
+    Check -->|No| Retry
+    Check -->|Yes| Lock[Lock retry key and recheck saved result]
     Lock -->|Saved| Personal
-    Lock -->|New action| Save[Lock owner, event, request and files. Recheck eligibility.]
+    Lock -->|New action| Evidence[Verify selected files and stage uploads in transaction]
+    Evidence -->|Failure| Retry
+    Evidence --> Save[Lock owner and recheck key, event, request and files]
     Save -->|Commit revision, evidence and audit| Personal
     Save -->|Roll back and check new files| Retry
     Grants -->|Finance reviewer or VP| Staff[Queue, verification, log, payments and budgets]

@@ -23,7 +23,7 @@
     <li>
       <div class="row"><strong>Revision {{ row.number }} · {% if row.number == 1 %}Submitted{% else %}Resubmitted{% endif %}</strong><small>{{ row.submitted_at|date:"M j, Y · g:i a" }}</small></div>
       <p>{{ row.purpose }} · ${{ row.amount }}<br>{{ row.event.name }} · {{ row.event.term }} · {{ row.contact }}</p>
-      <div class="actions">{% for image in row.images.all %}<a href="{% url 'download' image.file_id %}" aria-label="Revision {{ row.number }}, download image {{ image.position }}">Image {{ image.position }} ↓</a>{% endfor %}</div>
+      <div class="actions">{% for image in row.images.all %}{% include "parts/image-link.html" %}{% endfor %}</div>
       {% if row.was_returned %}<p class="line"><strong>Returned · {{ row.updated|date:"M j, Y · g:i a" }}</strong><br>{{ row.message }}</p>{% endif %}
     </li>
     {% endfor %}
