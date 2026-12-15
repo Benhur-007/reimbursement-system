@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Member account</h1>
+{% if administrator %}<a href="{% url 'roles' %}">Manage roles</a>{% endif %}
+{% endblock %}

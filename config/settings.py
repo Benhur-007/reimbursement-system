@@ -56,10 +56,10 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 
-# Only the migration command needs schema ownership. The test role cannot
+# Offline migration and provisioning use the trusted owner. The test role cannot
 # connect to development, even if a test accidentally targets it by name.
 command = sys.argv[1] if len(sys.argv) > 1 else ""
-role = {"migrate": "owner", "test": "tester"}.get(command, "app")
+role = {"migrate": "owner", "provision": "owner", "test": "tester"}.get(command, "app")
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
@@ -113,3 +113,12 @@ STATIC_URL = "static/"
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "account"
+LOGOUT_REDIRECT_URL = "login"
+SESSION_COOKIE_AGE = 3600
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_SAMESITE = "Lax"

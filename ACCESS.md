@@ -13,3 +13,7 @@ The BUS 362 report (pp. 6, 10, 21–27), presentation (member and Finance walkth
 ## Resume
 
 Branch `codex/2b-access` starts at 93d937a. Next implement and test accounts, grants, private uploads, retrieval and failure cleanup. Check Git status, migrations and this record before resuming. Run both verification scripts and seek independent review before merging.
+
+### Identity checkpoint · ledger 0009
+
+17 account and catalog checks passed, including two simultaneous administrator removals and real app and reader privilege probes. Migration applied. The existing app login can update only last_login on accounts. A fixed PostgreSQL function serializes grant changes, checks a current active administrator and commits the audit entry with the change. The trusted server supplies the actor from the session. Database credentials must remain private. Expiry is recorded at grant time and evaluated on access. Temporary administrators cannot replace the last permanent administrator. Next verify storage and browser paths.

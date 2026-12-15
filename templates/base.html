@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reimbursement System</title>
+<style>
+body {font: 16px/1.5 system-ui; margin: 4vh auto; padding: 0 5%; max-width: 46rem; color:#142d37}
+nav, .actions {display:flex; align-items:center; gap:1rem; flex-wrap:wrap}
+nav {border-bottom:1px solid #cddad6; padding-bottom:1rem}
+a {color:#155e56} button {background:#155e56;color:white;padding:.55rem 1rem;border:none;border-radius:.5rem;cursor:pointer}
+input, select, button {font:inherit;max-width:100%;box-sizing:border-box}
+input,select {padding:.35rem} .errorlist {color:#953919}
+section {padding:1rem 0;border-bottom:1px solid #cddad6}
+</style>
+<nav><a href="/">Local status</a>
+{% if user.is_authenticated %}
+<a href="{% url 'account' %}">{{ user.username }}</a>
+<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Sign out</button></form>
+{% endif %}</nav>
+<main>{% block content %}{% endblock %}</main>
+</html>

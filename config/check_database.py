@@ -37,7 +37,7 @@ def check_role(role):
               AND (has_any_column_privilege(current_user, oid, 'UPDATE,INSERT')
                    OR has_table_privilege(current_user, oid, 'DELETE,TRUNCATE'))
             """).fetchall()
-        expected = {"django_session", "ledger_auditevent", "ledger_accesslog"}
+        expected = {"accounts_user", "django_session", "ledger_auditevent", "ledger_accesslog"}
         if {name for (name,) in writable} != (expected if role == "app" else set()):
             raise RuntimeError(f"Unexpected writable tables for {role}")
 
