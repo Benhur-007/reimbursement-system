@@ -5,6 +5,7 @@ import logging
 import os
 import struct
 import uuid
+from contextlib import contextmanager
 from io import BytesIO
 from pathlib import Path
 
@@ -78,26 +79,36 @@ def private_path(key):
 
 
 def stage(user, uploads):
-    if not user.is_authenticated or not user.is_active:
-        raise PermissionDenied
-    if not 1 <= len(uploads) <= 5 or sum(f.size for f in uploads) > TOTAL_LIMIT:
-        raise ValidationError("Choose 1–5 images, up to 15 MB combined.")
-    images = [sanitize(f) for f in uploads]
-    if sum(len(data) for _, data in images) > TOTAL_LIMIT:
-        raise ValidationError("Decoded receipts exceed 15 MB.")
+    with evidence_transaction() as store:
+        store(user, uploads)
+
+
+@contextmanager
+def evidence_transaction():
+    """Keep new paths for cleanup until the whole purchase has committed."""
     created = []
-    try:
-        with transaction.atomic(durable=True), connection.cursor() as cursor:
+
+    def store(user, uploads):
+        if not user.is_authenticated or not user.is_active:
+            raise PermissionDenied
+        if not 1 <= len(uploads) <= 5 or sum(f.size for f in uploads) > TOTAL_LIMIT:
+            raise ValidationError("Choose 1–5 images, up to 15 MB combined.")
+        images = [sanitize(f) for f in uploads]
+        if sum(len(data) for _, data in images) > TOTAL_LIMIT:
+            raise ValidationError("Decoded receipts exceed 15 MB.")
+        ids = []
+        with connection.cursor() as cursor:
             for kind, data in images:
                 key = uuid.uuid4()
                 # Column grants exclude request_id, so this can never attach evidence.
                 cursor.execute(
                     """
                     INSERT INTO ledger_receiptfile (storage_key, staged_by_id, digest, image_format)
-                    VALUES (%s,%s,%s,%s)
+                    VALUES (%s,%s,%s,%s) RETURNING id
                 """,
                     (key, user.pk, hashlib.sha256(data).hexdigest(), kind),
                 )
+                ids.append(cursor.fetchone()[0])
                 path = private_path(key)
                 path.parent.mkdir(mode=0o700, exist_ok=True)
                 fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -106,6 +117,11 @@ def stage(user, uploads):
                     handle.write(data)
                     handle.flush()
                     os.fsync(handle.fileno())
+        return ids
+
+    try:
+        with transaction.atomic(durable=True):
+            yield store
     except Exception:
         # A connection loss during COMMIT is ambiguous. Preserve anything we cannot disprove.
         for key, path in created:
