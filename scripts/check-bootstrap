@@ -1,0 +1,47 @@
+#!/bin/bash
+# Exercise recovery outside .local with a fresh socket and cluster.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PG_BIN="${PG_BIN:-$PWD/.local/Postgres.app/Contents/Versions/17/bin}"
+work="$(mktemp -d /private/tmp/reimbursement.XXXXXXXX)"
+mkdir -p "$work/scripts" "$work/.local/keys" "$work/.local/init.interrupted"
+python="$PWD/.venv/bin/python"
+cp -R manage.py config accounts ledger "$work/"
+cp scripts/postgres "$work/scripts/"
+cd "$work"
+trap 'scripts/postgres stop && python3 -c "import shutil, sys; shutil.rmtree(sys.argv[1])" "$work"' EXIT
+openssl rand -hex 40 > .local/keys/admin
+before="$(shasum .local/keys/admin)"
+scripts/postgres init
+[[ "$before" == "$(shasum .local/keys/admin)" ]]
+"$python" manage.py migrate --noinput --verbosity 0
+"$python" -m config.check_database
+export PGPASSWORD="$(cat .local/keys/admin)"
+admin=("$PG_BIN/psql" -X -h "$work/.local/socket" -p 5432 -U local_admin -d foundation_dev -v ON_ERROR_STOP=1)
+"${admin[@]}" -c "CREATE TABLE sentinel (id integer); INSERT INTO sentinel VALUES (42)"
+# Reproduce the grants inherited by databases initialized before 2A.
+"$python" manage.py migrate ledger 0007 --noinput --verbosity 0
+"${admin[@]}" -c "GRANT SELECT, USAGE ON SEQUENCE django_content_type_id_seq,
+    auth_permission_id_seq, auth_group_id_seq, auth_group_permissions_id_seq,
+    accounts_user_id_seq, accounts_user_groups_id_seq, accounts_user_user_permissions_id_seq
+    TO foundation_app"
+if result="$("$python" -m config.check_database 2>&1)"; then
+    echo "Legacy sequence access was not detected." >&2
+    exit 1
+fi
+[[ "$result" == *"Unexpected sequence access for app"* ]]
+"$python" manage.py migrate --noinput --verbosity 0
+"$python" -m config.check_database
+before="$(shasum .local/keys/*)"
+scripts/postgres stop
+scripts/postgres init
+[[ "$before" == "$(shasum .local/keys/*)" ]]
+[[ "$("${admin[@]}" -Atc "SELECT id FROM sentinel WHERE inet_server_addr() IS NULL")" == 42 ]]
+"$python" manage.py migrate --check
+"$python" -m config.check_database
+mv .local/keys/app .local/app.saved
+if scripts/postgres init || [[ -e .local/keys/app ]]; then
+    echo "Missing key should block initialization." >&2
+    exit 1
+fi
+echo "Recovery checks passed."

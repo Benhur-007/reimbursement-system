@@ -2,7 +2,7 @@
 
 [Requirements](Milestone%200A%20-%20Requirements%20Assessment.md) · [Architecture](Milestone%200B%20-%20Technical%20Architecture.md)
 
-**Design baseline.** These describe the intended system. At 0C.3 only the browser, Django, a basic user table and local PostgreSQL connection exist. The business flows remain planned. Edit the Mermaid text below in this file. Use a Mermaid-capable Markdown preview or [GitHub’s Markdown viewer](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) when available. The older PNG is an overview only.
+**Design baseline.** These describe the intended system. The live page still checks connectivity only. Section 3 separates the migrated 2A schema from the target design. The business flows remain planned. Edit the Mermaid text below in this file. Use a Mermaid-capable Markdown preview or [GitHub’s Markdown viewer](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) when available. The older PNG is an overview only.
 
 ## Running foundation · 0C.3
 
@@ -57,41 +57,148 @@ flowchart TB
 
 Follow a fictional purchase through forms, saved records and report queries. The stores are logical groups of information. A cheque requisition is created at step 3. Derive balances from limits, approvals and final allocations. Optional AI only supplies suggestions to step 2.
 
-## 3. Entity relationship diagram · Which records belong together?
+## 3. Entity relationship diagrams
+
+### Implemented in 2A · PostgreSQL
+
+The names below match database tables. The diagrams omit Django framework tables. [Database notes](DATABASE.md) cover enforcement and deferred checks.
 
 ```mermaid
 erDiagram
-    ACCOUNT ||--o{ ROLE_GRANT : holds
-    ACCOUNT ||--o{ REQUEST : owns
-    REQUEST ||--|{ REVISION : retains
-    REVISION ||--|{ RECEIPT_IMAGE : includes
-    EVENT_BUDGET ||--o{ REVISION : covers
-    FUNDING_SOURCE ||--o{ EVENT_BUDGET : defaults
-    REVISION ||--o{ REVIEW : receives
-    CATEGORY ||--o{ REVIEW : classifies
-    REVIEW ||--o| DECISION : informs
-    DECISION ||--o| APPROVED_EXPENSE : authorizes
-    REQUEST ||--o| APPROVED_EXPENSE : produces
-    FUNDING_SOURCE ||--o{ APPROVED_EXPENSE : funds
-    APPROVED_EXPENSE ||--o{ GROUP_ITEM : assigned
-    PAYMENT_GROUP ||--|{ GROUP_ITEM : contains
-    ACCOUNT ||--o{ PAYMENT_GROUP : receives
-    PAYMENT_GROUP ||--o{ PAYMENT_EVENT : records
-    REVISION {
-        int requested_cents
+    accounts_user ||--o{ ledger_rolegrant : holds
+    accounts_user ||--o{ ledger_rolegrant : grants
+    accounts_user |o--o{ ledger_rolegrant : revokes
+    ledger_fundingsource ||--o{ ledger_eventbudget : defaults
+    ledger_fundingsource {
+        bigint id PK
+        string term
+        bigint opening_cents
     }
-    APPROVED_EXPENSE {
-        int approved_cents
+    ledger_eventbudget {
+        bigint id PK
+        bigint default_fund_id FK
+        string term
+        bigint limit_cents
     }
-    GROUP_ITEM {
-        int actual_cents
-    }
-    PAYMENT_GROUP {
-        int confirmed_total_cents
+    ledger_category {
+        bigint id PK
+        string name UK
+        boolean active
     }
 ```
 
-A fork means many and a circle allows zero. Amounts on the payment side stay blank until known. Cancelled assignments remain as history. Only one unreleased assignment is permitted per expense. Compare these links with Django models, database constraints and the DBeaver diagram after each schema change. Flags, audit logs, AI attempts and reviewer IDs are omitted for readability.
+### Implemented in 2A · Submissions and history
+
+```mermaid
+erDiagram
+    accounts_user ||--o{ ledger_request : owns
+    accounts_user ||--o{ ledger_revision : submits
+    ledger_request ||--|{ ledger_revision : retains
+    ledger_eventbudget ||--o{ ledger_revision : covers
+    ledger_request ||--o{ ledger_receiptfile : scopes
+    ledger_revision ||--|{ ledger_receiptimage : orders
+    ledger_receiptfile ||--o{ ledger_receiptimage : supplies
+    accounts_user ||--o{ ledger_auditevent : acts
+    accounts_user ||--o{ ledger_accesslog : reads
+    ledger_request |o--o{ ledger_auditevent : concerns
+    ledger_request |o--o{ ledger_accesslog : identifies
+    ledger_revision {
+        bigint id PK
+        bigint request_id FK
+        bigint owner_id FK
+        bigint event_id FK
+        int number
+        bigint requested_cents
+        int image_count
+    }
+    ledger_receiptimage {
+        bigint revision_id FK
+        bigint file_id FK
+        int position
+    }
+```
+
+Within a request, revision numbers are unique. Within a revision, each file and each position can occur once. A private file can appear again on a later revision of the same request. Audit targets outside requests use a type and ID without a polymorphic foreign key. Denied lookups have no request link.
+
+### Implemented in 2A · Review and internal log
+
+```mermaid
+erDiagram
+    accounts_user |o--o{ ledger_reviewflag : resolves
+    ledger_revision ||--o{ ledger_reviewflag : raises
+    ledger_revision ||--o{ ledger_review : receives
+    ledger_category |o--o{ ledger_review : classifies
+    accounts_user ||--o{ ledger_review : verifies
+    ledger_review ||--o| ledger_decision : informs
+    accounts_user ||--o{ ledger_decision : decides
+    ledger_decision ||--o| ledger_approvedexpense : authorizes
+    ledger_request ||--o| ledger_approvedexpense : produces
+    ledger_fundingsource ||--o{ ledger_approvedexpense : charged
+    ledger_review {
+        bigint id PK
+        bigint revision_id FK
+        bigint verified_cents
+    }
+    ledger_decision {
+        bigint id PK
+        bigint review_id FK, UK
+        string outcome
+        bigint event_available_cents
+        bigint fund_available_cents
+    }
+    ledger_approvedexpense {
+        bigint id PK
+        bigint request_id FK, UK
+        bigint decision_id FK, UK
+        bigint fund_id FK
+        bigint approved_cents
+    }
+```
+
+Event and fund snapshots are signed whole CAD cents. Negative balances represent overruns. Category and verified details are mandatory for completed verification. A return can instead identify unreadable evidence and explain the correction needed.
+
+### Implemented in 2A · External payment records
+
+```mermaid
+erDiagram
+    accounts_user ||--o{ ledger_paymentgroup : receives
+    ledger_paymentgroup ||--|{ ledger_groupitem : contains
+    ledger_approvedexpense ||--o{ ledger_groupitem : assigned
+    ledger_paymentgroup ||--o{ ledger_paymentevent : records
+    accounts_user ||--o{ ledger_paymentevent : reports
+    ledger_paymentgroup {
+        bigint id PK
+        bigint payee_id FK
+        string method
+        string status
+        string requisition_number UK
+        bigint confirmed_total_cents
+        timestamp completed_at
+    }
+    ledger_groupitem {
+        bigint group_id FK
+        bigint expense_id FK
+        bigint actual_cents
+        timestamp released_at
+    }
+```
+
+A fork means many and a circle allows zero. Only one unreleased assignment is permitted per expense. Each group permits at most one closed event. Other event statuses may repeat. Closed groups keep their links. Cancelled groups preserve released items. The cheque requisition is a payment group with a cheque method. Amounts stay blank until known.
+
+### Planned only · No migrations yet
+
+The following conceptual links show future work. Nodes starting with `planned_` do not exist. Report persistence and export tracking remain subject to the reporting checkpoint. The later AI design must retain both the revision and the exact image inputs.
+
+```mermaid
+erDiagram
+    ledger_revision ||..o{ planned_analysis_attempt : scopes
+    ledger_receiptimage ||..o{ planned_analysis_attempt : supplies
+    ledger_category |o..o{ planned_analysis_attempt : suggested
+    accounts_user ||..o{ planned_financial_report : requests
+    ledger_approvedexpense ||..o{ planned_export_record : tracks
+```
+
+The remaining sequence and state diagrams describe future application behaviour. The database checks some invariants. There are no workflow endpoints.
 
 ## 4. Sequence · How does Finance close a reduced payment?
 

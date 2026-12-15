@@ -10,7 +10,7 @@ Record personal practice separately from automation. Mark an exercise complete o
 
 ## Exercises to revisit
 
-Run from the project folder. Keep the current foundation branch checked out for the first three.
+Run from the project folder. Use a checkout with the configured database schema for the first three.
 
 1. **Find the active Python.** Run `.venv/bin/python -c 'import sys, django; print(sys.executable, django.get_version())'`. Explain why changing this project has left your Mac's default Python alone.
 2. **Trace a page load.** Open [localhost](http://127.0.0.1:8000/) and click **Check again**. Read [the route](config/urls.py), [the database check](config/views.py) and [the template](templates/home.html) in that order. Predict which part reports a database outage.
@@ -18,3 +18,47 @@ Run from the project folder. Keep the current foundation branch checked out for 
 4. **Return to Git later.** Inspect `git show 2eccaba -- README.md` without switching branches. When ready, stop the server, check for a clean working tree and use `git switch practice/first-commit`. Add a second sentence in your own words. Follow [the practice guide](Milestone%200C.2%20-%20Git%20Practice.md) from the diff and staging steps. Use a new commit message, then `git switch -` to return to the previous branch. Do not recreate, amend, merge or push the practice branch.
 
 For each completed exercise, note the date, your prediction, the observed result and one thing you can now explain.
+
+## 2A · SQL and database exercises for later
+
+No personal practice recorded for this checkpoint. Codex used fictional records on disposable PostgreSQL. The examples below work with the [inspection login](DATABASE.md#read-only-inspection). An empty development database is expected. Test rows disappear when the suite ends.
+
+1. **Trace a purchase.** In the [editable ERD](Milestone%200B%20-%20Diagrams.md) find the stable request ID, revision number, image position and charged fund. Compare the event’s default fund with the fund on the expense. Why could those differ?
+2. **Count purchases without multiplying money.** Predict the result for two requests, three revisions and four images. Then run this query. Compare it to [the correction test](ledger/test_submissions.py). Why would summing cents after joining images be wrong?
+
+```sql
+WITH latest AS (
+    SELECT DISTINCT ON (request_id) request_id, requested_cents
+    FROM ledger_revision
+    ORDER BY request_id, number DESC
+)
+SELECT count(*) AS purchases, sum(requested_cents) AS latest_requested_cents,
+       (SELECT count(*) FROM ledger_revision) AS revisions,
+       (SELECT count(*) FROM ledger_receiptimage) AS images
+FROM latest;
+```
+
+3. **Find mismatches.** For a closed group this query should return no rows. Explain why both counts matter when the actual amount can be zero. In [the financial tests](ledger/test_finance.py) find what happens when 8,500 and 4,000 cents are allocated against 12,400 confirmed cents.
+
+```sql
+SELECT g.id, g.confirmed_total_cents, sum(i.actual_cents) AS allocated_cents
+FROM ledger_paymentgroup g
+JOIN ledger_groupitem i ON i.group_id = g.id
+WHERE g.status = 'closed' AND i.released_at IS NULL
+GROUP BY g.id, g.confirmed_total_cents
+HAVING count(*) <> count(i.actual_cents)
+    OR sum(i.actual_cents) IS DISTINCT FROM g.confirmed_total_cents;
+```
+
+4. **Try the arithmetic without stored data.** Predict the two reductions for the group. Change the first actual to NULL and inspect the count before trusting the sum.
+
+```sql
+WITH examples(requested, approved, actual) AS (
+    VALUES (10000, 9000, 8500), (4000, 4000, 4000)
+)
+SELECT count(actual) AS known, sum(requested - approved) AS internal_reduction,
+       sum(approved - actual) AS external_reduction, sum(actual) AS paid
+FROM examples;
+```
+
+5. **Explain a retry.** Read the unique constraints on submission keys and unreleased group items in [the models](ledger/models.py). Compare those with [the deferred SQL checks](ledger/migrations/0005_financial_constraints.py). Which checks can look at one row, and which must wait for the whole transaction?
