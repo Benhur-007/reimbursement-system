@@ -1,9 +1,6 @@
-from hashlib import sha256
-
 from django import forms
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
-from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
@@ -14,23 +11,25 @@ from ledger.models import Role
 
 from .access import active_grants, change_role, roles
 from .models import User
+from .throttle import LoginThrottle
+
+login_throttle = LoginThrottle()
 
 
 class SignIn(LoginView):
     template_name = "login.html"
 
     def post(self, request, *args, **kwargs):
-        # One local server process. Ignore client-supplied forwarding headers.
-        name = request.POST.get("username", "").strip().casefold()
-        key = "login:" + sha256(name.encode()).hexdigest()
-        ip = "source:" + request.META.get("REMOTE_ADDR", "unknown")
-        for bucket, limit in ((ip, 30), (key, 5)):
-            cache.add(bucket, 0, timeout=300)
-            if cache.incr(bucket) > limit:
-                return HttpResponse("Too many attempts. Try again later.", status=429)
-        response = super().post(request, *args, **kwargs)
-        if response.status_code == 302:
-            cache.delete(key)
+        form = self.get_form()
+        # Apply the actual authentication field's stripping, length guard and NFKC.
+        name = form.fields["username"].to_python(form.data.get("username", ""))
+        reservation = login_throttle.reserve(name, request.META.get("REMOTE_ADDR", "unknown"))
+        if reservation is None:
+            return HttpResponse("Too many attempts. Try again later.", status=429)
+        if not form.is_valid():
+            return self.form_invalid(form)
+        response = self.form_valid(form)
+        login_throttle.succeeded(reservation)
         return response
 
 

@@ -1,7 +1,7 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
-from django.core.cache import cache
 from django.test import LiveServerTestCase
 from playwright.sync_api import sync_playwright
 
@@ -9,12 +9,12 @@ from ledger.models import Role, RoleGrant
 from ledger.test_evidence import picture
 
 from .models import User
+from .throttle import LoginThrottle
 
 
 class AccessBrowserTests(LiveServerTestCase):
     def test_member_privacy_and_admin_grant(self):
-        cache.clear()
-        self.addCleanup(cache.clear)
+        self.enterContext(patch("accounts.views.login_throttle", LoginThrottle()))
         member = User.objects.create_user("maple", password="fictional-browser-member")
         admin = User.objects.create_user("juniper", password="fictional-browser-admin")
         RoleGrant.objects.create(account=admin, role=Role.ADMIN, granted_by=member)

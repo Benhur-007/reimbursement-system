@@ -4,7 +4,6 @@ from threading import Barrier
 from unittest.mock import patch
 
 import psycopg
-from django.core.cache import cache
 from django.core.exceptions import PermissionDenied
 from django.core.management import CommandError, call_command
 from django.db import connections, transaction
@@ -16,6 +15,7 @@ from ledger.test_permissions import connect_as
 
 from .access import active_grants, can_decide, can_review, change_role, roles
 from .models import User
+from .throttle import LoginThrottle
 
 
 def members():
@@ -30,8 +30,7 @@ class AccessTests(TestCase):
         self.admin, self.peer, self.member = members()
         self.member.set_password("fictional-signin")
         self.member.save()
-        cache.clear()
-        self.addCleanup(cache.clear)
+        self.enterContext(patch("accounts.views.login_throttle", LoginThrottle()))
 
     def test_local_provisioning(self):
         def provision(name, password, **options):
