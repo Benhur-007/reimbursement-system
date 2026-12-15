@@ -3,13 +3,19 @@
 import os
 
 
-def inspect_layout(case, page, name):
+def inspect_layout(case, page, name, *, open_menu=False):
     original = page.viewport_size
     for width in (1366, 390, 320, 900, 1100):
         page.set_viewport_size({"width": width, "height": 850})
         page.locator("#menu").wait_for(
             state="visible" if width <= 880 and page.locator("aside").count() else "hidden"
         )
+        if open_menu:
+            if width <= 880:
+                page.locator("#menu").press("Enter")
+            case.assertTrue(page.locator("#navigation").is_visible())
+            page.locator("nav [aria-current]").press("Tab")
+            case.assertTrue(page.locator("nav a:focus-visible").count())
         for scale in (100, 125, 150, 200):
             page.evaluate("n => document.documentElement.style.fontSize = n+'%'", scale)
             clipped = page.evaluate("""() => [...document.querySelectorAll(
@@ -37,5 +43,8 @@ def inspect_layout(case, page, name):
                     )
                 page.emulate_media(color_scheme="light")
                 page.set_viewport_size({"width": width, "height": 850})
+        if open_menu and width <= 880:
+            page.keyboard.press("Escape")
+            case.assertTrue(page.locator("#menu:focus").count())
     page.evaluate("document.documentElement.style.fontSize = ''")
     page.set_viewport_size(original)

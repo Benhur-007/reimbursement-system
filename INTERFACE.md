@@ -2,7 +2,7 @@
 
 ## Phase 04A · Product review
 
-[All 25 screens and states in light and dark](docs/phase-04a/README.md) · [Member walkthrough](PHASE04A.md) · [Access rules](ACCESS.md#phase-04a--member-access)
+[All 26 screens and states in light and dark](docs/phase-04a/README.md) · [Member walkthrough](PHASE04A.md) · [Access rules](ACCESS.md#phase-04a--member-access)
 
 Phase 03 merged at `f6a9b1b`. This review supersedes the historical screens below. Submission, tracking, correction, private uploads and administrator role changes use local records. The six Finance screens are labelled **Design preview** and contain fixed fictional examples. No financial decision or settlement can be made here.
 
@@ -29,6 +29,12 @@ The **Colour theme** selector sits beside the public wordmark and above the sign
 [Shared styles](static/portal.css) use system type, tabular figures, pine, copper and muted rules. Status uses words and shapes. The live summary groups the amount, event and five image slots above the submit actions. A selected file changes the upload area and fills a slot. The count is also available as text. Financial tables stack at 44 rem of available space with labels and totals intact. Field errors have focus and an explanation. Native inputs, the skip link, Escape on mobile and reduced-motion settings remain available. Submitting shows a busy indicator until navigation. Successful writes redirect. There is no artificial loading delay.
 
 The final pass removes repeated breadcrumbs, step numbers and duplicate messages. When multiple statuses exist, the status key doubles as a keyboard-accessible filter. The ring shows each status’s share of requested dollars. The [owner query](ledger/member.py) sums integer cents on latest revisions and formats each subtotal. Only arc geometry uses approximate arithmetic. Filtering leaves the full total intact. Selecting a status again clears the filter. Without JavaScript the counts, amounts and all records remain visible.
+
+### Surface and type
+
+The sidebar floats above the desktop and becomes a compact menu on phones. A top highlight and a short lower shadow distinguish the selected navigation item from the surrounding surface. Focus has its own outline, so the current page and the next keyboard target are distinguishable. The sign-in form, search and purchase fields have inset edges. Buttons lift one pixel on hover and depress when pressed, with motion disabled under reduced motion.
+
+The wordmark, main heading and lead amount use short text shadows. Body copy, receipt labels and table figures stay crisp. The [shared stylesheet](static/portal.css) gives tables and summaries a single raised surface each. This pass adds no new instructions, widgets or runtime dependencies.
 
 ### Verification and limits
 

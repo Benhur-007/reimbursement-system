@@ -273,6 +273,8 @@ class PortalBrowserTests(LiveServerTestCase):
                 visit(page, name)
                 if width == 1366 and name in SCREENS:
                     capture(page, name)
+                    if name == "queue":
+                        inspect_layout(self, page, "navigation", open_menu=True)
         visit(page, "decision")
         self.assertIn("Claimant · Sage Reed", page.inner_text("main"))
         self.assertIn("Verifier · Rowan Vale", page.inner_text("main"))
