@@ -2,8 +2,8 @@
 {% block content %}
 <div class="row"><h2>R-105 · Posters · Revision 2</h2><a href="{% url 'queue' %}">Back to queue</a></div>
 <div class="columns">
-  <section class="panel stack evidence">
-    <h2>Receipt · Image 1 of 1</h2>
+  <section class="sheet stack">
+    <div class="row"><h2>Receipt</h2><small>Image 1 of 1</small></div>
     <div class="slip">
       <strong>Spruce Print</strong>
       <div>Dec 8, 2026</div>
@@ -11,23 +11,25 @@
       <div class="row">Tax <span>$2.00</span></div>
       <div class="line row">Total <strong>$42.00</strong></div>
     </div>
-    <details><summary>Revision history</summary><p>Dec 9 · Image unreadable, returned for correction.<br>Dec 10 · Member replaced the image.</p></details>
-  </section>
-  <section class="panel stack">
-    <h2>Manual verification</h2>
-    <p>Robin Lake · Winter workshop<br>Member requested $45.00 for posters.</p>
-    <div class="banner"><strong>Check amount</strong>Receipt is $3.00 below the request. Resolve this before forwarding.</div>
-    <div class="paired">
-      <label>Merchant<input disabled value="Spruce Print"></label>
-      <label>Purchase date<input disabled value="Dec 8, 2026"></label>
-      <label>Category<input disabled value="Printing"></label>
-      <label>Verified total (CAD)<input disabled value="42.00"></label>
-    </div>
-    <details open><summary>Return for correction</summary>
-      <label>Message to member<textarea disabled>Please confirm the total or attach the missing receipt.</textarea></label>
+    <details open><summary>Revision history</summary>
+      <ol class="timeline">
+        <li><strong>Dec 10 · Resubmitted</strong><p>The member replaced image 1.</p></li>
+        <li><strong>Dec 9 · Returned</strong><p>Image 1 was unreadable.</p></li>
+      </ol>
     </details>
-    <label>Private note to VP<textarea disabled>Replacement image is legible. Amount still differs.</textarea></label>
-    <p class="help">Forward to the VP only after resolving every flag on this revision.</p>
+  </section>
+  <section class="sheet stack">
+    <h2>Robin Lake · Winter workshop</h2>
+    <dl class="facts">
+      <div><dt>Merchant</dt><dd>Spruce Print</dd></div>
+      <div><dt>Purchase date</dt><dd>Dec 8, 2026</dd></div>
+      <div><dt>Category</dt><dd>Printing</dd></div>
+      <div><dt>Requested</dt><dd>$45.00</dd></div>
+      <div><dt>Verified total</dt><dd>$42.00</dd></div>
+    </dl>
+    <div class="note"><strong>$3.00 difference</strong><br>The receipt is $3.00 below the request. Resolve this before sending it to the VP.</div>
+    <p><strong>Return message to member</strong><br>Please confirm the total or attach the missing receipt.</p>
+    <p class="line"><strong>Private note to VP</strong><br>The new image is clear, but the totals still differ.</p>
   </section>
 </div>
 {% endblock %}

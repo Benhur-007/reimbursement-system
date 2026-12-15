@@ -1,0 +1,72 @@
+{# Original courtyard study. Perspective bays, mountains, reflecting pool and the east steps. #}
+<svg viewBox="0 0 780 740" aria-hidden="true" class="quad" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="bays" width="22" height="116" patternUnits="userSpaceOnUse">
+      <path fill="light-dark(#27494b,#122931)" d="M0 0h22v116H0z"/>
+      <path fill="light-dark(#759993,#e3b574)" d="M2 15h18v29H2zM2 65h18v36H2z"/>
+      <path fill="light-dark(#f6e7c9,#7c8986)" d="M0 0h4v112H0z"/>
+      <path fill="light-dark(#b8b49e,#495b62)" d="M4 0h3v112H4z"/>
+      <path fill="light-dark(#244448,#152e36)" d="M7 65h13v9H7zM7 15h13v7H7z"/>
+    </pattern>
+    <pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r=".65" fill="#132f36"/></pattern>
+    <g id="wing">
+      <path fill="light-dark(#f6e7c9,#7c8986)" d="M0 0h600v116H0z"/>
+      <path fill="url(#bays)" d="M0 12h600v94H0z"/>
+      <path fill="light-dark(#b8b49e,#495b62)" d="M0 5h600v8H0zM0 54h600v5H0zM0 112h600v7H0z"/>
+      <path fill="light-dark(#fff2d8,#a1a79c)" d="M0 47h600v7H0zM0 106h600v6H0z"/>
+      <path fill="light-dark(#19383d,#0c2329)" d="M0 119h600v11H0z"/>
+    </g>
+    <g id="pier"><path fill="light-dark(#19383d,#0c2329)" d="M-13 0h31l-4 12v92h-24V12z"/><path fill="light-dark(#c5baa3,#627473)" d="M-13 0H2v104h-12V12z"/></g>
+    <g id="tree" fill="light-dark(#215259,#102d34)"><path d="M0 0l-7 37 4-2-9 22 5-2-13 28 8-4-16 31 13-6-18 36h66l-18-36 13 6-16-31 8 4L7 55l5 2-9-22 4 2z"/></g>
+    <g id="walk" fill="#142f35">
+      <circle cy="-35" r="4.8"/><path d="M-4-30h8l4 18H-6zM-4-12h5L-4 1h-5zm6 0h4l4 13H6z"/>
+      <path fill="#ce5230" d="M-6-29l6 1-2 12h-7z"/>
+    </g>
+    <g id="court">
+      <path fill="#22494d" d="M0 346h780v49H0z"/>
+      <path fill="light-dark(#789990,#345457)" d="M0 375h780v25H0z"/>
+      <use href="#tree" transform="translate(400 290) scale(.7)"/><use href="#tree" transform="translate(445 270) scale(.85)"/>
+      <use href="#tree" transform="translate(495 307) scale(.58)"/><use href="#tree" transform="translate(620 240)"/>
+      <use href="#tree" transform="translate(666 298) scale(.76)"/>
+      <path fill="light-dark(#eadebf,#8c846d)" d="M0 398h780v110H0z"/>
+      <path fill="light-dark(#8c927e,#535951)" d="M0 395h780v12H0zM0 414h780v9H0zM0 431h780v8H0z"/>
+      <use href="#pier" transform="translate(45 307) scale(1.2)"/>
+      <use href="#pier" transform="translate(190 318)"/>
+      <use href="#pier" transform="translate(308 322) scale(.84)"/>
+      <use href="#pier" transform="translate(408 326) scale(.75)"/>
+      <use href="#pier" transform="translate(495 323) scale(.8)"/>
+      <use href="#pier" transform="translate(595 321) scale(.9)"/>
+      <use href="#pier" transform="translate(729 318) scale(1.12)"/>
+      <use href="#wing" transform="matrix(.74 .14 0 1.42 -30 138)"/>
+      <use href="#wing" transform="matrix(.72 -.14 0 1.42 414 222)"/>
+      <path fill="light-dark(#f6e7c9,#7c8986)" d="M0 125l414 94 366-83v43l-366 43L0 170z"/>
+      <path fill="#254946" d="M0 135l414 87 366-77v26l-366 60L0 161z"/>
+      <path fill="#284844" d="M0 314l414 76 366-68v25l-366 51L0 344z"/>
+      <path fill="light-dark(#95ad72,#35554e)" d="M0 396l359 79L0 525zm780-7L520 476l260 59z"/>
+      <path fill="#345a50" d="M0 441l271 34L0 505zm780-19l-186 50 186 16z"/>
+    </g>
+    <clipPath id="water"><path d="M288 488h294l198 195v57H0v-35z"/></clipPath>
+  </defs>
+  <path fill="light-dark(#c8dcd3,#1b3441)" d="M0 0h780v740H0z"/>
+  <circle cx="535" cy="145" r="88" fill="light-dark(#eb7046,#ffda9e)"/>
+  <path fill="light-dark(#869f9c,#3a5661)" d="M0 156l97-20 63-50 43 23 60-49 81 70 16-8 87 64 88-28 59-53 55 47 55-23 76 16v145H0z"/>
+  <path fill="light-dark(#fff3d9,#9eafb1)" d="M192 119l71-59 81 70-68-41-7 15-10-12-17 23 2-18zM112 125l48-39 37 20-34-7-13 11 1-9zM554 142l40-37 44 39-40-24-7 11-1-9z"/>
+  <path fill="light-dark(#54827e,#244754)" d="M0 115l204 51 94-39 104 60 121-20 95 14 162-116v295H0z"/>
+  <path fill="url(#hatch)" d="M0 195l230-35 180 65 233-97 137 8v154H0z"/>
+  <use href="#court"/>
+  <path fill="light-dark(#d6cab2,#6e7170)" d="M0 519l330-45h215l235 55v211H0z"/>
+  <path fill="#427774" d="M267 486h323l190 176v78H0v-72z"/>
+  <g clip-path="url(#water)">
+    <path fill="light-dark(#92b8ac,#284958)" d="M0 488h780v260H0z"/>
+    <use href="#court" transform="translate(0 914) scale(1 -.88)" opacity=".57"/>
+    <path fill="url(#hatch)" opacity=".4" d="M0 488h780v280H0z"/>
+    <path stroke="light-dark(#cee1cd,#acb6a3)" stroke-width="2" stroke-dasharray="52 50 73 27 7 29" d="M23 537h684M110 561h660M52 596h560M133 649h642M25 682h655M-15 727h790"/>
+  </g>
+  <path fill="#1a4444" d="M391 558l14-25 29-6 26 24-15 13z"/><path fill="#e5d9ba" d="M391 554l16-27 25-6 5 23z"/>
+  <use href="#walk" transform="translate(334 458) scale(.88)"/><use href="#walk" transform="translate(353 458) scale(-.82 .82)"/>
+  <use href="#walk" transform="translate(578 449) scale(.82)"/>
+  <use href="#tree" transform="translate(69 50) scale(3.2)"/>
+  <use href="#tree" transform="translate(143 191) scale(2)"/>
+  <use href="#tree" transform="translate(754 140) scale(2.4)"/>
+  <path fill="#132f36" d="M0 624l211-121 62-9L0 672zm780-32L624 497l156 39z"/>
+</svg>

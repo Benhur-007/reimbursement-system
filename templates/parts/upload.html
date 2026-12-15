@@ -1,0 +1,10 @@
+<div class="upload">
+  <label for="images">
+    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7"><path d="M4 14v6h16v-6M12 15V3m-5 5 5-5 5 5"/></svg>
+    {% if library %}JPEG or PNG images{% else %}Add new images{% endif %}
+  </label>
+  <input id="images" type="file" name="images" accept="image/jpeg,image/png" multiple {% if library %}required{% endif %}
+    aria-describedby="limits{% if error %} upload-error{% endif %}" {% if error %}aria-invalid="true"{% endif %}>
+  <small id="limits">1–5 images · JPEG or PNG · 5 MB each · 15 MB combined{% if library %}<br>8,192 pixels per side · 16 megapixels{% endif %}</small>
+  <div id="selection" role="status"></div>
+</div>

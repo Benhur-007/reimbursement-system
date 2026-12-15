@@ -1,38 +1,36 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="panel stack">
-  <h2>Add receipt images</h2>
-  <p>Use fictional receipts only. Storing images keeps them private to you and creates no reimbursement request.</p>
-  {% if error %}<div role="alert" tabindex="-1" id="upload-error">{{ error }} Select your files again.</div>{% endif %}
-  <form method="post" enctype="multipart/form-data" class="stack">
-    {% csrf_token %}
-    <div class="upload">
-      <label for="images">JPEG or PNG images</label>
-      <input id="images" type="file" name="images" accept="image/jpeg,image/png" multiple required
-        aria-describedby="limits{% if error %} upload-error{% endif %}" {% if error %}aria-invalid="true"{% endif %}>
-      <small id="limits">Up to 5 images · 5 MB each · 15 MB total · 8,192 pixels per side · 16 megapixels</small>
-    </div>
-    <div id="selection" role="status"></div>
-    <div><button>Store privately</button></div>
-  </form>
-</section>
-<section class="panel">
-  <div class="row"><h2>My staged images</h2><span class="tag">Only me</span></div>
-  {% for file in staged %}
+<div class="spread">
+  <section class="stack sheet">
+    <h2>Private uploads</h2>
+    <p>Only you can see these images. Finance can see them once you submit a purchase with them.</p>
+    {% for file in staged %}
+      <div class="line row">
+        <strong>Private upload {{ forloop.counter }} · {{ file.image_format }}</strong>
+        <a href="{% url 'download' file.pk %}" aria-label="Download image {{ forloop.counter }} from private uploads">Download image {{ forloop.counter }} ↓</a>
+      </div>
+    {% empty %}<p class="blank">No private uploads yet.</p>{% endfor %}
+    <a href="{% url 'purchase' %}">Start a purchase →</a>
+  </section>
+  <section class="stack sheet">
+    <h2>Store for later</h2>
+    {% if error %}<div role="alert" tabindex="-1" id="upload-error">{{ error }} Select your files again.</div>{% endif %}
+    <form method="post" enctype="multipart/form-data" class="stack">
+      {% csrf_token %}
+      {% include "parts/upload.html" with library=True %}
+      <button>Store privately</button>
+    </form>
+  </section>
+</div>
+<section class="stack sheet">
+  <h2>Submitted receipts</h2>
+  {% if finance %}<p>Your Finance role also lets you view receipts submitted by other members.</p>{% endif %}
+  {% regroup linked by revision as versions %}
+  {% for version in versions %}
     <div class="line row">
-      <strong>Image {{ file.pk }} · {{ file.image_format }}</strong>
-      <a href="{% url 'download' file.pk %}">Download image {{ file.pk }} ↓</a>
+      <strong>Request R-{{ version.grouper.request_id }} · Revision {{ version.grouper.number }}</strong>
+      <div class="actions">{% for image in version.list %}{% include "parts/image-link.html" %}{% endfor %}</div>
     </div>
-  {% empty %}<p>No staged images. Choose a fictional receipt above to get started.</p>{% endfor %}
-</section>
-<section class="panel">
-  <h2>Submitted evidence</h2>
-  {% if finance %}<p>Includes submitted images you can read with Finance access.</p>{% endif %}
-  {% for image in linked %}
-    <div class="line row">
-      <span>Request {{ image.revision.request_id }} · Revision {{ image.revision.number }}</span>
-      <a href="{% url 'download' image.file_id %}" aria-label="Request {{ image.revision.request_id }}, revision {{ image.revision.number }}, download image {{ image.position }}">Download image {{ image.position }} ↓</a>
-    </div>
-  {% empty %}<p>No submitted evidence available.</p>{% endfor %}
+  {% empty %}<p class="blank">No submitted images yet.</p>{% endfor %}
 </section>
 {% endblock %}

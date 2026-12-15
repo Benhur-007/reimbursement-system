@@ -1,6 +1,61 @@
-# Phase 03 · Interface and design
+# Interface and design
 
-Branch `codex/phase-03` starts at verified main `6fcea2b`. Keep this branch unmerged pending independent QA and Project HQ approval.
+## Design and usability standard
+
+Apply this standard to every phase. Deliver the strongest functional and visual result reasonably achievable within the approved scope. Fix obvious usability problems in the same change. Record specific limitations that remain and why.
+
+- Start with the task for each role. Make the next action easy to find. Put the relevant status, amount and reason together. Label previews and keep working controls distinct.
+- Reuse navigation, forms, typography and spacing. Prefer neutral surfaces in light mode and clear contrast in dark mode. Reserve colour and elevation for hierarchy, selection and action. Keep campus art on entry pages. Remove redundant text and decoration.
+- Use short, natural language a student or Finance reviewer can act on. Say what happened, what was saved or shared, and how to recover. Never imply a successful save if the outcome is uncertain.
+- Show units, scope and accurate totals from authoritative records. Pair charts with readable figures. Make filters visible and reversible. Keep unknown amounts distinct from zero.
+- Prevent avoidable mistakes, preserve valid entries and provide a way back. Keep sensitive actions deliberate. Enforce ownership and permissions on the server.
+- Inspect rendered pages with fictional data in both themes, on desktop and mobile, at enlarged text sizes and with keyboard navigation. Verify focus, reduced motion, empty, success, validation and access-denied states. Check adjacent screens after shared changes. Refresh representative captures in the existing gallery.
+
+## Phase 04A · Product review
+
+[All 26 screens and states in light and dark](docs/phase-04a/README.md) · [Member walkthrough](PHASE04A.md) · [Access rules](ACCESS.md#phase-04a--member-access)
+
+Phase 03 merged at `f6a9b1b`. This review supersedes the historical screens below. Submission, tracking, correction, private uploads and administrator role changes use local records. The six Finance screens are labelled **Design preview** and contain fixed fictional examples. No financial decision or settlement can be made here.
+
+### What changed after independent QA
+
+At `99ac070` a member could see one image number in history and a permanent file number during correction. [The regression](ledger/test_member.py) creates unrelated files first, then keeps image 2 as image 1 of the next revision. A previous download still returns the original bytes under the original revision label. See [the corrected retry diagram](Milestone%200B%20-%20Diagrams.md).
+
+The visual audit found three competing layouts for entry, member and Finance work. The illustrated account header consumed space needed for corrections. Sample field boxes implied editing, and the same emphasis across example panels obscured differences between amounts. A first pass at the new register exposed another problem. At desktop width, the return message could leave just one character per line for the amount. [The shared layout test](ledger/browser_checks.py) now checks the rendered lines of the sample amounts as well as overflow.
+
+### Research and application
+
+- In [Mercury’s interactive demo](https://demo.mercury.com/transactions) I compared the home view with the loaded transactions list and its controls. [Mercury’s transaction design notes](https://mercury.com/blog/updated-transactions-page) explain the focus on finding and working with transactions. Here the purchase purpose is the link, its reference and event are secondary, dates line up and CAD amounts share a right edge. Only the owner’s rendered rows are searchable. The total always describes the full set.
+- [Ramp’s submission guide](https://support.ramp.com/submitting-reimbursements/) and [review workflow](https://support.ramp.com/hc/en-us/articles/360059886634-Reviewing-reimbursements) connect evidence and review to one expense. The published interface places supporting details near decisions. Here the receipt summary updates with event, amount and image count. A return message sits beside its correction link. The verification example pairs one receipt with the discrepancy.
+- [Linear’s design comparison](https://linear.app/now/behind-the-latest-design-refresh) shows the effect of quieter icons and a more legible navigation hierarchy. One role-aware rail now uses a common mark, current location and restrained section headings. [Stripe’s search examples](https://docs.stripe.com/dashboard/search) informed lookup by recognizable purchase details. No search service or query language is needed.
+- [Nielsen Norman Group’s review of AI prototyping](https://www.nngroup.com/articles/vague-prototyping/) highlights the limits of generic prompts and the value of specific references and realistic data. The audit used task questions. Can the owner find a return, identify the requested image and understand the new total? Can a reviewer tell a reduction from an overrun? These questions guided removal of repeated decoration and the choice of test cases.
+- Mercury was accessible as a demo. Ramp and Linear were reviewed through their published product images and documentation. No private accounts or product assets were used. The BUS 362 prototype still informs the workflow and required fields.
+
+### Visual identity and behaviour
+
+[SFU Burnaby](https://www.sfu.ca/campuses/burnaby.html), the [Academic Quadrangle reference](https://www.sfu.ca/fs/campus-maps/directory-of-buildings/academic-quadrangle.html) and [SFU brand guidance](https://www.sfu.ca/communicators-toolkit/brand.html) informed an original [courtyard drawing](templates/parts/burnaby.html). The raised wings, repeating windows, concrete supports, reflecting pool and mountain backdrop locate the entry pages. The night palette changes the sky, window light and water. Keeping this to a single replaceable template leaves the working screens independent of any campus. Reimburse is an independent project. No institutional mark, photograph or endorsement is used.
+
+The **Colour theme** selector sits beside the public wordmark. Once signed in, open **Account settings** below the navigation to change the theme or sign out. On a phone open **Menu** first. Escape closes settings and returns focus to the account. A second Escape closes the phone menu. The selector offers **Auto**, **Light** and **Dark**. Auto follows the device. A manual choice saves only the appearance locally for this browser and site, including across sign-out. Auto clears it. If storage is blocked, the current page still responds. Without JavaScript the device scheme applies and the navigation and all form submissions work. The optional search, selection feedback and running summary need JavaScript.
+
+[Shared styles](static/portal.css) use system type, tabular figures, pine, copper and muted rules. Status uses words and shapes. The live summary groups the amount, event and five image slots above the submit actions. A selected file changes the upload area and fills a slot. The count is also available as text. Financial tables stack at 44 rem of available space with labels and totals intact. Field errors have focus and an explanation. Native inputs, the skip link, Escape on mobile and reduced-motion settings remain available. Submitting shows a busy indicator until navigation. Successful writes redirect. There is no artificial loading delay.
+
+The final pass removes repeated breadcrumbs, step numbers and duplicate messages. When multiple statuses exist, the status key doubles as a keyboard-accessible filter. The ring shows each status’s share of requested dollars. The [owner query](ledger/member.py) sums integer cents on latest revisions and formats each subtotal. Only arc geometry uses approximate arithmetic. Filtering leaves the full total intact. Selecting a status again clears the filter. Without JavaScript the counts, amounts and all records remain visible.
+
+### Surface and type
+
+The sidebar floats above the desktop and becomes a compact menu on phones. A top highlight and a short lower shadow distinguish the selected navigation item from the surrounding surface. Focus has its own outline, so the current page and the next keyboard target are distinguishable. The sign-in form, search and purchase fields have inset edges. Buttons lift one pixel on hover and depress when pressed, with motion disabled under reduced motion.
+
+Typography uses size, spacing and weight without shadows. The light theme uses neutral greys and white, with pine reserved for actions and emphasis. The [shared stylesheet](static/portal.css) gives tables and summaries a single raised surface each. This pass adds no new instructions, widgets or runtime dependencies.
+
+### Verification and limits
+
+The [gallery](docs/phase-04a/README.md) is the screen inventory. Rebuild with `MEMBER_SCREENSHOTS=1 scripts/check`. This writes both palettes to ignored `.local/04a/` and `.local/04a/dark/`. Dates and identifiers can vary. Review captures before copying them into documentation.
+
+The [portal](accounts/test_portal.py) and [member](ledger/test_member_browser.py) journeys inspect 320, 390, 900, 1100 and 1366 px widths at 100%, 125%, 150% and 200% root font size. They cover keyboard filtering, Escape and focus, validation, theme persistence and recovery. Additional checks use reduced motion and disabled scripting. Chrome screenshots are evidence for these fixtures. Physical devices, other engines, older browsers without CSS light-dark() or container queries, screen readers, unusually long real-world lists and formal usability studies are unverified. This is a local demonstration with fictional data. Targeted independent QA and Project HQ approval are pending.
+
+## Phase 03 · Historical design and verification
+
+Branch `codex/phase-03` starts at verified main `6fcea2b`. This historical checkpoint is closed.
 
 ## Scope before implementation
 
@@ -58,4 +113,4 @@ Manual check with the restricted web identity on disposable PostgreSQL used the 
 
 Resume with `git status -sb`, `git log -5 --oneline`, `scripts/postgres status` and `scripts/check`. Run `PORTAL_SCREENSHOTS=1 .venv/bin/python manage.py test accounts.test_portal` separately to reproduce fictional captures in ignored `.local/03/`. Review only selected screenshots before copying them into the gallery. Keep original academic sources, local database files and uploads out of Git.
 
-Independent QA and Project HQ approval are pending. Recheck the authorization matrix and evidence isolation before merge. Chrome viewport checks do not cover physical phones, other browser engines, assistive technology or user studies. No deployment, load test or live financial workflow was attempted. See [practice exercises](LEARNING.md).
+Independent QA and Project HQ approved Phase 03. Recheck the authorization matrix and evidence isolation before merge. Chrome viewport checks do not cover physical phones, other browser engines, assistive technology or user studies. No deployment, load test or live financial workflow was attempted. See [practice exercises](LEARNING.md).

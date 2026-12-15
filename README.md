@@ -2,9 +2,7 @@
 
 An independent learning and portfolio project inspired by Ascend SFU. All users, receipts and financial records are fictional.
 
-The planned app lets members submit purchases and track reimbursements. Finance verifies evidence, the Finance VP makes decisions, and staff record external payments. Requested, approved and paid amounts remain separate so every difference can be explained. The app never transfers money.
-
-**Phase 02 closed at 6fcea2b.** Phase 03 adds a responsive portal for local accounts, role administration and private receipt storage. [Review the screens and screenshots](INTERFACE.md). Purchase, decision and payment screens are labelled design previews. Financial writes remain disabled.
+Members can submit individual purchases with private evidence, follow their requests and correct returned purchases. [Phase 04A walkthrough and screenshots](PHASE04A.md) covers setup, tests and pending QA. Finance review, VP decisions, budgets and settlement remain read-only design previews. The app never transfers money.
 
 On first use, follow [2B setup and provisioning](ACCESS.md#set-up-on-the-configured-mac) to sync the image decoder, migrate the database and create fictional accounts. For earlier checkouts, also see [database setup and recovery](DATABASE.md#local-setup-and-interruption-recovery).
 
@@ -12,6 +10,9 @@ On first use, follow [2B setup and provisioning](ACCESS.md#set-up-on-the-configu
 
 ```zsh
 scripts/postgres start
+.venv/bin/python manage.py migrate
+# Optional, after first administrator setup on a fresh local installation
+.venv/bin/python manage.py demo_events
 .venv/bin/python manage.py runserver 127.0.0.1:8000
 ```
 
@@ -19,7 +20,8 @@ Open [the local status page](http://127.0.0.1:8000/) or [sign in](http://127.0.0
 
 ## Project guide
 
-- [Phase 03 design, review walkthrough and screenshots](INTERFACE.md)
+- [Phase 04A member guide](PHASE04A.md)
+- [Product design and research](INTERFACE.md) · [Light and dark screenshot gallery](docs/phase-04a/README.md)
 - [2B permissions, evidence and verification](ACCESS.md)
 - [Database decisions, verification and read-only inspection](DATABASE.md)
 - [Foundation setup and verification](Milestone%200C.3%20-%20Foundation.md)

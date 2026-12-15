@@ -1,36 +1,75 @@
 {% extends "base.html" %}
 {% block heading %}
-<div>
-  <p class="eyebrow">Welcome, {{ user.first_name|default:user.username }}</p>
+<div class="row heading">
   <h1>{{ title }}</h1>
+  <a class="button" href="{% url 'purchase' %}"><span aria-hidden="true">＋</span> New purchase</a>
 </div>
 {% endblock %}
 {% block content %}
-<section class="feature">
-  <div>
-    <h2>{% if count %}{{ count }} image{{ count|pluralize }} stored privately{% else %}Start with your receipts{% endif %}</h2>
-    <p>Keep receipt images in your private library. Only you can access them before submission.</p>
-    <a class="button" href="{% url 'receipts' %}">{% if count %}Open receipt library{% else %}Add receipts{% endif %} <span aria-hidden="true">→</span></a>
+{% if rows %}
+<section class="book stack">
+  <div class="balance">
+    <div>
+      <h2>Total requested · CAD</h2>
+      <strong>${{ total }}</strong>
+      <small>{{ rows|length }} purchase{{ rows|pluralize }}</small>
+    </div>
+    <div class="breakdown">
+      <svg class="ring" aria-hidden="true" viewBox="0 0 100 100" hidden>
+        {% for label, group in groups.items %}
+        <circle class="segment{% if label == 'Needs correction' %} revise{% endif %}" cx="50" cy="50" r="41" pathLength="100" data-cents="{{ group.cents }}"/>
+        {% endfor %}
+      </svg>
+      <div class="legend">
+        {% if groups|length > 1 %}<small>Requested by status</small>{% endif %}
+        {% for label, group in groups.items %}
+        <button type="button" disabled aria-pressed="false" data-status="{{ label }}"
+          {% if label == 'Needs correction' %}class="revise" id="returned"{% endif %}>
+          <span>{{ label }} ({{ group.count }})</span>
+          {% if groups|length > 1 %}<b>${{ group.amount }}</b>{% endif %}
+        </button>
+        {% endfor %}
+      </div>
+    </div>
   </div>
-  <svg viewBox="0 0 240 170" width="225" aria-hidden="true">
-    <ellipse cx="121" cy="151" rx="100" ry="9" fill="#b1dacc"/>
-    <path fill="#19685e" d="M36 143L22 48q-2-10 8-10h55l14 15h98l10 94H41z"/>
-    <g transform="rotate(10 125 80)">
-      <path fill="#fff" stroke="#8cc3af" d="M76 13l10 6 10-6 10 6 10-6 10 6 10-6 10 6 10-6 10 6 10-6v115H76z"/>
-      <path stroke="#87aa9f" stroke-width="4" d="M91 36h33m-33 13h49m10 0h11M91 60h41m18 0h11M91 72h70"/>
-    </g>
-    <path fill="#3d9d88" d="M36 139l17-56q1-6 8-6h158q7 0 5 8l-19 56q-2 6-9 6H42q-8 0-6-8"/>
-    <circle cx="181" cy="126" r="28" fill="#ffce95"/>
-    <path d="M173 122v-5a8 8 0 0 1 16 0v5m-19 0h22v17h-22z" fill="none" stroke="#174c46" stroke-width="4" stroke-linejoin="round"/>
-  </svg>
-</section>
-<section class="panel stack">
-  <h2>Request status</h2>
-  <p>Submissions and live tracking are not available yet. Storing a receipt does not send it to Finance.</p>
-  <div class="preview-links">
-    <a href="{% url 'purchase' %}">Preview purchase form →</a>
-    <a href="{% url 'tracking' %}">Preview payment progress →</a>
-    <a href="{% url 'correction' %}">Preview a correction →</a>
+  <div id="filters" class="row" hidden>
+    <div class="row">
+      <button type="button" class="reset" id="all" aria-label="Clear status filter" hidden></button>
+      <small id="matches" aria-live="polite"></small>
+    </div>
+    <label class="search"><span class="sr">Find a purchase by reference, purpose or event</span>
+      <svg aria-hidden="true" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" fill="none"><circle cx="8" cy="8" r="6"/><path d="M12 12l6 6"/></svg>
+      <input type="search" placeholder="Search purchases or events" id="find">
+    </label>
   </div>
+  <table class="purchases">
+    <caption class="sr">Purchases with corrections first, then latest updates</caption>
+    <thead><tr><th>Purchase</th><th>Updated</th><th>Status</th><th class="money">Requested</th></tr></thead>
+    {% for row in rows %}
+    <tbody data-status="{{ row.label }}" {% if row.editable %}class="attention"{% endif %}>
+      <tr>
+        <th scope="row">
+          <div class="purchase-name">
+          <svg viewBox="0 0 32 36" width="29" height="33" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 3h22v30l-6-4-5 4-5-4-6 4z"/><path d="M10 10h12m-12 6h7m-7 6h10"/></svg>
+          <div><a href="{% url 'tracking' row.request_id %}">{{ row.purpose }} <span aria-hidden="true">↗</span></a>
+          <small>R-{{ row.request_id }} · {{ row.event.name }} · Revision {{ row.number }}</small></div></div>
+        </th>
+        <td data-label="Updated">{{ row.updated|date:"M j, Y" }}</td>
+        <td data-label="Status"><span class="tag{% if row.editable %} warning{% endif %}">{{ row.label }}</span></td>
+        <td data-label="Requested" class="money"><strong>${{ row.amount }}</strong></td>
+      </tr>
+      {% if row.editable %}<tr><td colspan="4" class="feedback"><div class="row note"><span>{{ row.message }}</span><a href="{% url 'correction' row.request_id %}">Correct R-{{ row.request_id }} →</a></div></td></tr>{% endif %}
+    </tbody>
+    {% endfor %}
+  </table>
+  <div hidden id="no-match"><h2>No matching purchases</h2><button class="secondary" type="button">Clear filters</button></div>
 </section>
+{% else %}
+<section class="empty">
+  <svg viewBox="0 0 80 68" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path fill="#d9e7e3" d="M8 54V15h24l8 7h32v32z"/><path fill="#fff" d="M21 46V5h38v41z"/><path d="M29 15h22m-22 7h13"/><path fill="#bbd6cc" d="M2 31h76l-7 28H9z"/><path d="M34 42h12"/></svg>
+  <h2>No purchases yet</h2>
+  <p>Submit a purchase to track it here.</p>
+</section>
+{% endif %}
+{% if count %}<a class="library-link" href="{% url 'receipts' %}">{{ count }} private image{{ count|pluralize }} available →</a>{% endif %}
 {% endblock %}

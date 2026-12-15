@@ -1,16 +1,16 @@
 {% extends "public.html" %}
-{% block title %}Local status{% endblock %}
+{% block title %}Portal status{% endblock %}
 {% block content %}
-<p class="eyebrow">Local status</p>
+<p class="eyebrow">Portal status</p>
 <h1>Reimbursement portal</h1>
 {% if connected %}
-  <p>Sign in to store private receipts and explore the reimbursement process.</p>
+  <p>Sign in to submit purchases and track your reimbursements.</p>
   <a class="button wide" href="{% url 'account' %}">Open portal <span aria-hidden="true">→</span></a>
 {% else %}
-  <p role="alert">Database unavailable. Start the local PostgreSQL server, then check again.</p>
+  <p role="alert">We can’t connect to the database. Ask the person running the portal to restart PostgreSQL.</p>
 {% endif %}
 <div class="row status">
-  PostgreSQL
+  Database
   {% if connected %}<span class="tag">Connected</span>{% else %}<span class="tag warning">Unavailable</span>{% endif %}
   <a href="{% url 'home' %}">Check again</a>
 </div>

@@ -1,0 +1,5 @@
+<section class="banner stack">
+  <div><strong>Returned for correction · Revision {{ row.number }}</strong><br>{{ row.message }}</div>
+  {% if previous %}<p>Finance will review R-{{ row.request_id }} again.</p>
+  {% else %}<div><a class="button" href="{% url 'correction' row.request_id %}">Correct purchase →</a></div>{% endif %}
+</section>

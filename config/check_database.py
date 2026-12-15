@@ -47,13 +47,20 @@ def check_role(role):
         if {name for (name,) in writable} != (expected if role == "app" else set()):
             raise RuntimeError(f"Unexpected writable tables for {role}")
 
-        may_upgrade, may_grant = db.execute("""
+        may_upgrade, may_grant, may_submit = db.execute("""
             SELECT has_function_privilege(current_user,
                      'public.upgrade_password_hash(bigint,text,text)', 'EXECUTE'),
                    has_function_privilege(current_user,
-                     'public.change_access(bigint,bigint,text,timestamptz,bigint,text)', 'EXECUTE')
+                     'public.change_access(bigint,bigint,text,timestamptz,bigint,text)', 'EXECUTE'),
+                   has_function_privilege(current_user,
+                     'public.submit_purchase(bigint,uuid,bigint,bigint,bigint,text,text,bigint,bigint[])',
+                     'EXECUTE')
         """).fetchone()
-        if (may_upgrade, may_grant) != (role == "rehash", role == "app"):
+        if (may_upgrade, may_grant, may_submit) != (
+            role == "rehash",
+            role == "app",
+            role == "app",
+        ):
             raise RuntimeError(f"Unexpected function permissions for {role}")
 
         if role == "app":

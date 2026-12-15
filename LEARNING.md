@@ -88,3 +88,28 @@ No personal practice recorded yet. Start with [the portal and walkthrough](INTER
 3. **Django templates.** Trace `/preview/queue/` through [the routes](config/urls.py), [screen permissions](ledger/previews.py), [navigation](templates/base.html) and [queue template](templates/preview/queue.html). Predict what an administrator without Finance access sees at the direct URL. Test with the fictional accounts from [setup](ACCESS.md#set-up-on-the-configured-mac).
 4. **JavaScript and accessibility.** At phone width open Menu with Enter, Tab to a link and press Escape. Inspect `hidden`, `aria-expanded` and keyboard focus. Disable JavaScript and reload. Explain why navigation still works. Compare the file count check in [portal.js](static/portal.js) with server validation and the six-file test in [the browser journey](accounts/test_portal.py).
 5. **Usability.** Give a classmate the fictional screenshots only. Ask them to find the amount Fern received for supplies, explain both reductions and say whether storing a receipt sends it to Finance. Record time, first click and any hesitation without identifying the participant. Sketch one revision and repeat. Expected answers are $85, $10 for personal items, $5 for delivery and no submission.
+
+## Phase 04A · Follow one dollar through a correction
+
+1. Follow the [local demo setup](PHASE04A.md). Use fictional receipts. Submit $41.60 with two images and choose **Submit and add another**. Check that the event and email stayed while purpose, images and amount cleared. Submit $212.48. Find the two references and the $254.08 total on an initially empty dashboard.
+2. In a second fictional session, open the first detail URL. Predict the HTTP result and compare it with a Finance reviewer’s separate evidence access.
+3. Run `.venv/bin/python manage.py test ledger.test_member`. Follow `test_return_replace_history_and_stale_forms` and `test_simultaneous_retry_and_competing_corrections`. Identify the exact line where a stale ticket loses. Why does the successful retry return a reference instead?
+4. With the read-only connection, run the query below. Compare the number of revisions, images and purchases. Explain why summing after joining the image table would overstate the claim.
+
+```sql
+SELECT DISTINCT ON (request_id) request_id, number, requested_cents, image_count
+FROM ledger_revision
+ORDER BY request_id, number DESC;
+```
+
+## Phase 04A · Which image changed?
+
+Use the [gallery](docs/phase-04a/README.md) to match the returned message to its checkbox and then find the original download. In [the receipt regression](ledger/test_member.py), predict what happens when the owner instead keeps only image 2 and adds one new file. Run the test below. Explain why the same file has two valid image numbers and why a second member still gets 404.
+
+```zsh
+.venv/bin/python manage.py test ledger.test_member.MemberPageTests.test_positions_follow_revision_even_when_file_numbers_differ
+```
+
+Select **Needs correction** on the overview. Why do the $32.00 and $254.08 status totals stay visible when only one row matches? Try **Dark**, refresh and then switch to **Auto**. At 200% text size, find the correction from the keyboard and read the requested amount. Explain why checking only the page width could miss digits stacked vertically.
+
+**Navigation exercise.** With a fictional VP account, open Review queue and press Tab from its navigation link. Identify which mark stays with the current page and which moves with keyboard focus. On a phone-sized viewport, repeat inside Menu and press Escape. Confirm focus returns to Menu. Open Account settings in the phone menu. Predict where focus will go after each of two Escape presses, then try it.

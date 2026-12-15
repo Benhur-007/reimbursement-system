@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block content %}
+{% if previous %}{% include "parts/returned.html" with row=previous %}
+{% endif %}
+{% if not events %}<div class="banner">No events are open for submissions yet. You can save your receipts for later.</div>{% endif %}
+{% if not events and not form.is_bound %}
+<div class="actions"><a href="{% url 'receipts' %}">Store receipts for later →</a><a href="{% url 'account' %}">Back to overview</a></div>
+{% else %}
+<form method="post" enctype="multipart/form-data" class="spread">
+  {% csrf_token %}
+  <input type="hidden" name="ticket" value="{{ ticket }}">
+  <div class="stack entries">
+    <section class="stack sheet">
+      <h2>Purchase details</h2>
+      <div class="form-grid">{% include "parts/fields.html" %}</div>
+    </section>
+    <section class="stack sheet">
+      <h2>Receipts</h2>
+      <p>Submit one purchase at a time. Make sure the merchant, date and total are visible.</p>
+      {% if error %}<div role="alert" tabindex="-1" id="upload-error">{{ error }} Choose any new files again.</div>{% endif %}
+      {% if previous %}
+        <fieldset>
+          <legend>Revision {{ previous.number }} · Keep or replace images</legend>
+          <small>Uncheck the images you want to replace, then add new ones below. You can still download earlier versions.</small>
+          {% for image in previous.images.all %}
+            <div class="line row">
+              <label class="choice"><input type="checkbox" name="evidence" value="{{ image.file_id }}" {% if image.file_id|stringformat:"s" in selected %}checked{% endif %}>
+                Keep image {{ image.position }} · {{ image.file.image_format }}</label>
+              {% include "parts/image-link.html" %}
+            </div>
+          {% endfor %}
+        </fieldset>
+      {% endif %}
+      {% if stages %}
+        <fieldset>
+          <legend>Choose from private receipts</legend>
+          {% for file in stages %}
+            <div class="line row">
+              <label class="choice"><input type="checkbox" name="evidence" value="{{ file.pk }}" {% if file.pk|stringformat:"s" in selected %}checked{% endif %}>
+                Private upload {{ forloop.counter }} · {{ file.image_format }}</label>
+              <a href="{% url 'download' file.pk %}" aria-label="Download private upload {{ forloop.counter }}">Download ↓</a>
+            </div>
+          {% endfor %}
+        </fieldset>
+      {% endif %}
+      {% include "parts/upload.html" %}
+      {% if form.errors %}<small>Choose any new files again before you submit.</small>{% endif %}
+    </section>
+  </div>
+  <section class="stack stub">
+    <h2>Review</h2>
+    <div id="review-summary" hidden>
+      <small>Requested · CAD</small>
+      <strong id="review-amount"></strong>
+      <div id="review-event"></div>
+      <div class="image-meter" aria-hidden="true">{% for i in "12345" %}<i></i>{% endfor %}</div>
+      <span id="review-count" aria-live="polite"></span>
+    </div>
+    <p>After you submit, you can only edit this purchase if Finance returns it.</p>
+    <div class="actions">
+      {% if events %}
+      <button>{% if previous %}Resubmit for review{% else %}Submit purchase{% endif %} →</button>
+      {% if not previous %}<button class="secondary" name="action" value="another">Submit and add another</button>
+      <small>The next purchase will use the same event and email.</small>{% endif %}
+      {% endif %}
+      <a href="{% if previous %}{% url 'tracking' previous.request_id %}{% else %}{% url 'account' %}{% endif %}">Cancel</a>
+    </div>
+  </section>
+</form>
+{% endif %}
+{% endblock %}

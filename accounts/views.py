@@ -7,9 +7,9 @@ from django.db import DatabaseError
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods, require_safe
+from django.views.decorators.http import require_http_methods
 
-from ledger.models import ReceiptFile, Role
+from ledger.models import Role
 
 from .access import active_grants, change_role, roles
 from .models import User
@@ -53,7 +53,7 @@ class GrantForm(forms.Form):
     expires_at = forms.DateTimeField(
         required=False,
         widget=forms.DateTimeInput(format="%Y-%m-%dT%H:%M", attrs={"type": "datetime-local"}),
-        help_text="Optional · Vancouver time. Leave blank for ongoing access.",
+        help_text="Use Vancouver time. Leave blank for ongoing access.",
     )
     reason = forms.CharField(max_length=240)
 
@@ -102,10 +102,10 @@ def manage_roles(request):
                 if Role.ADMIN not in roles(request.user):
                     raise
                 problem = (
-                    "Access unchanged. Check the grant is current and another permanent "
+                    "Access unchanged. Check that the role is active and another permanent "
                     "administrator will remain."
                     if revoking
-                    else "Access unchanged. Check for an existing grant or an expired date."
+                    else "Access unchanged. Check whether this person already has the role or the expiry date has passed."
                 )
                 status = 403
             else:
@@ -127,11 +127,3 @@ def manage_roles(request):
         .order_by("username")
         .only("username", "first_name", "last_name"),
     )
-
-
-@never_cache
-@login_required
-@require_safe
-def account(request):
-    count = ReceiptFile.objects.filter(staged_by=request.user, request=None).count()
-    return portal(request, "account.html", "My reimbursements", count=count)

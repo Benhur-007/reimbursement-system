@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from playwright.sync_api import sync_playwright
 
+from ledger.browser_checks import inspect_layout
 from ledger.models import AuditEvent, ReceiptFile, Request, Role
 from ledger.previews import SCREENS
 from ledger.test_evidence import picture
@@ -58,8 +59,9 @@ class PortalTests(TestCase):
             self.assertNotContains(self.client.get("/account/"), "Review queue")
             for screen in ("queue", "verification", "log", "payments", "budgets", "decision"):
                 self.assertEqual(self.client.get(reverse(screen)).status_code, 403)
-            for screen in ("purchase", "tracking", "correction"):
-                self.assertEqual(self.client.get(reverse(screen)).status_code, 200)
+            self.assertEqual(self.client.get(reverse("purchase")).status_code, 200)
+            for name in ("purchase", "tracking", "correction"):
+                self.assertEqual(self.client.get(f"/preview/{name}/").status_code, 404)
 
     def test_expired_vp_is_denied(self):
         future = timezone.now() + timedelta(hours=1)
@@ -135,6 +137,7 @@ class PortalBrowserTests(LiveServerTestCase):
                 )
 
         def capture(page, name):
+            inspect_layout(self, page, name)
             if os.environ.get("PORTAL_SCREENSHOTS") == "1":
                 page.screenshot(path=f".local/03/{name}.png", full_page=True)
 
@@ -142,15 +145,43 @@ class PortalBrowserTests(LiveServerTestCase):
             page = browser.new_page(viewport={"width": 1366, "height": 900})
             page.set_default_timeout(6000)
             page.on("pageerror", lambda error: errors.append(str(error)))
+            if user == member:
+                visit(page, "home")
+                capture(page, "status")
             visit(page, "login")
             if user == member:
                 capture(page, "login")
+                page.emulate_media(color_scheme="light")
+                theme = page.get_by_label("Colour theme")
+                theme.select_option("dark")
+                dark = page.evaluate(
+                    "getComputedStyle(document.documentElement).backgroundColor"
+                )
+                page.reload()
+                self.assertEqual(theme.input_value(), "dark")
+                self.assertEqual(
+                    page.evaluate("getComputedStyle(document.documentElement).backgroundColor"),
+                    dark,
+                )
+                theme.select_option("light")
+                self.assertNotEqual(
+                    page.evaluate("getComputedStyle(document.documentElement).backgroundColor"),
+                    dark,
+                )
+                page.emulate_media(color_scheme="dark")
+                theme.select_option("auto")
+                self.assertEqual(
+                    page.evaluate("getComputedStyle(document.documentElement).backgroundColor"),
+                    dark,
+                )
+                page.emulate_media(color_scheme="light")
                 page.set_viewport_size({"width": 375, "height": 812})
-                capture(page, "login-mobile")
+
                 page.get_by_label("Username").fill(user.username)
                 page.get_by_label("Password").fill("incorrect")
                 page.get_by_role("button", name="Sign in").click()
                 page.get_by_role("alert").wait_for()
+                capture(page, "login-error")
                 self.assertEqual(page.get_by_label("Password").input_value(), "")
                 page.set_viewport_size({"width": 1366, "height": 900})
             page.get_by_label("Username").fill(user.username)
@@ -176,11 +207,40 @@ class PortalBrowserTests(LiveServerTestCase):
         plain.close()
 
         page = signin(member)
-        capture(page, "member")
+        capture(page, "empty")
+        settings = page.locator(".preferences summary")
+        settings.press("Enter")
+        page.keyboard.press("Tab")
+        self.assertTrue(page.locator("#theme:focus").count())
+        page.locator("#theme").select_option("dark")
+        page.keyboard.press("Escape")
+        self.assertTrue(page.locator(".preferences summary:focus").count())
+        settings.click()
+        page.locator("#theme").select_option("auto")
+        page.locator("h1").click()
+        self.assertFalse(page.locator(".preferences[open]").count())
+        for url, status, name in (
+            (reverse("queue"), 403, "denied"),
+            ("/not-here/", 404, "missing"),
+        ):
+            self.assertEqual(page.goto(self.live_server_url + url).status, status)
+            capture(page, name)
+        visit(page, "account")
         self.assertFalse(page.get_by_text("Review queue").count())
         page.set_viewport_size({"width": 375, "height": 812})
         menu = page.get_by_role("button", name="Menu")
         menu.wait_for(state="visible")
+        self.assertFalse(page.locator("#navigation").is_visible())
+        menu.press("Enter")
+        settings.press("Enter")
+        self.assertTrue(page.get_by_role("button", name="Sign out").is_visible())
+        page.keyboard.press("Escape")
+        self.assertTrue(page.locator(".preferences summary:focus").count())
+        self.assertTrue(page.locator("#navigation").is_visible())
+        page.keyboard.press("Escape")
+        self.assertTrue(menu.evaluate("el => el === document.activeElement"))
+        menu.press("Enter")
+        menu.press("Escape")
         self.assertFalse(page.locator("#navigation").is_visible())
         menu.press("Enter")
         link = page.get_by_role("link", name="Private receipts")
@@ -195,15 +255,18 @@ class PortalBrowserTests(LiveServerTestCase):
         page.get_by_role("button", name="Store privately").click()
         page.get_by_role("alert").wait_for()
         self.assertEqual(page.locator("input[aria-invalid=true]").count(), 1)
+        capture(page, "upload-error")
         upload["buffer"] = picture().read()
         files.set_input_files([upload] * 6)
+        self.assertFalse(page.locator("#upload-error, #images[aria-invalid]").count())
+        self.assertEqual(files.get_attribute("aria-describedby"), "limits")
         self.assertFalse(files.evaluate("el => el.validity.valid"))
         files.set_input_files(upload)
         page.get_by_role("button", name="Store privately").click()
         page.get_by_text("Images stored privately", exact=False).wait_for()
-        capture(page, "receipts-mobile")
-        visit(page, "tracking")
-        capture(page, "tracking-mobile")
+        capture(page, "stored")
+        visit(page, "purchase")
+        capture(page, "no-events")
 
         page = signin(admin)
         visit(page, "roles")
@@ -222,12 +285,18 @@ class PortalBrowserTests(LiveServerTestCase):
         page.get_by_role("button", name="Grant role").click()
         page.get_by_text("Role granted.").wait_for()
         page = signin(vp)
+        page.emulate_media(reduced_motion="reduce")
         for width in (1366, 1024, 768, 390, 320):
             page.set_viewport_size({"width": width, "height": 900})
-            for name in ("account", "receipts", *SCREENS):
+            for name in ("account", "receipts", "purchase", *SCREENS):
                 visit(page, name)
-                if width == 1366 or (width == 390 and name in ("queue", "payments")):
-                    capture(page, name if width == 1366 else name + "-mobile")
+                if width == 1366 and name in SCREENS:
+                    capture(page, name)
+                    if name == "queue":
+                        inspect_layout(self, page, "navigation", open_menu=True)
+        visit(page, "decision")
+        self.assertIn("Claimant · Sage Reed", page.inner_text("main"))
+        self.assertIn("Verifier · Rowan Vale", page.inner_text("main"))
         visit(page, "payments")
         self.assertEqual(
             page.locator("tfoot td").all_text_contents(), ["$140.00", "$130.00", "$125.00"]

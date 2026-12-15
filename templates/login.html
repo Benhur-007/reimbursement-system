@@ -1,14 +1,13 @@
 {% extends "public.html" %}
 {% block title %}Sign in{% endblock %}
 {% block content %}
-<p class="eyebrow">Reimbursement portal</p>
+<p class="eyebrow">Club reimbursements</p>
 <h1>Sign in</h1>
-<p>Use the local account your operator created for you.</p>
 <form method="post" class="stack">
   {% csrf_token %}
   {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
   {% include "parts/fields.html" %}
   <button>Sign in <span aria-hidden="true">→</span></button>
 </form>
-<p class="help">Need access? Ask your local operator. <a href="{% url 'home' %}">Check status</a></p>
+<p class="help">Need an account? Ask your club administrator.</p>
 {% endblock %}

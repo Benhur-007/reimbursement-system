@@ -60,7 +60,9 @@ WSGI_APPLICATION = "config.wsgi.application"
 # Offline migration and provisioning use the trusted owner. The test role cannot
 # connect to development, even if a test accidentally targets it by name.
 command = sys.argv[1] if len(sys.argv) > 1 else ""
-role = {"migrate": "owner", "provision": "owner", "test": "tester"}.get(command, "app")
+role = {"migrate": "owner", "provision": "owner", "demo_events": "owner", "test": "tester"}.get(
+    command, "app"
+)
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",

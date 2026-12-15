@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="spread record">
+{% with row=current_row %}
+<section class="stack stub">
+  <div class="row"><h2>{{ row.purpose }}</h2><span class="tag{% if row.editable %} warning{% endif %}">{{ row.label }}</span></div>
+  <p>{{ row.event.name }} · {{ row.event.term }}<br>Updated {{ row.updated|date:"M j, Y · g:i a" }}</p>
+  <dl class="amounts">
+    <div><dt>Requested</dt><dd>${{ row.amount }}</dd></div>
+    <div><dt>Approved</dt><dd>{% if row.approved %}${{ row.approved }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Reimbursed</dt><dd>{% if row.paid %}${{ row.paid }}{% else %}—{% endif %}</dd></div>
+  </dl>
+  {% if row.editable %}{% include "parts/returned.html" %}
+  {% elif row.request.status == "submitted" %}<p>Your purchase is waiting for Finance review. No action needed.</p>
+  {% elif row.outcome %}<p><strong>{{ row.outcome }}</strong>{% if row.message %}<br>VP decision · {{ row.message }}{% endif %}{% if row.shortfall %}<br>External payment · {{ row.shortfall }}{% endif %}</p>
+  {% else %}<p>{{ row.message|default:"Check here for updates." }}</p>{% endif %}
+</section>
+{% endwith %}
+<section class="stack sheet">
+  <h2>Revision history</h2>
+  <ol class="timeline">
+    {% for row in rows %}
+    <li>
+      <div class="row"><strong>Revision {{ row.number }} · {% if row.number == 1 %}Submitted{% else %}Resubmitted{% endif %}</strong><small>{{ row.submitted_at|date:"M j, Y · g:i a" }}</small></div>
+      <dl class="facts">
+        <div><dt>Purchase</dt><dd>{{ row.purpose }}</dd></div>
+        <div><dt>Requested</dt><dd>${{ row.amount }}</dd></div>
+        <div><dt>Event</dt><dd>{{ row.event.name }} · {{ row.event.term }}</dd></div>
+        <div><dt>Contact</dt><dd>{{ row.contact }}</dd></div>
+      </dl>
+      <div class="actions">{% for image in row.images.all %}{% include "parts/image-link.html" %}{% endfor %}</div>
+      {% if row.was_returned and not forloop.first %}<p class="note"><strong>Returned · {{ row.updated|date:"M j, Y · g:i a" }}</strong><br>{{ row.message }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+</div>
+<a href="{% url 'account' %}">← All reimbursements</a>
+{% endblock %}
