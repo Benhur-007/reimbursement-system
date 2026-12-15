@@ -89,3 +89,5 @@ Independent QA passed all 32 tests at d4081ed. The additional tests reproduced s
 For an already configured 2A checkout run `scripts/postgres start`, `.venv/bin/python manage.py migrate`, `scripts/check` and `scripts/check-bootstrap`. Both scripts passed, including fresh setup, injected legacy grants, upgrade, restart, concurrent writes and financial reconciliation. The manual 12,400-cent mismatch and 12,500-cent settlement were rechecked on disposable PostgreSQL.
 
 **Resume at targeted independent verification.** Keep PR #2 unmerged. Before enabling workflows, enforce application-level authorization, serialize corrections against approvals, lock shared budgets and funds across purchases and revalidate current balances before committing. These remain outstanding.
+
+**2A closed.** Independent verification approved all three corrections at 9ab0c4c. Project HQ approved the merge. See [2B status and changes](ACCESS.md) for the current permissions and verification boundary. The earlier review instructions above describe the pre-merge checkpoint.
