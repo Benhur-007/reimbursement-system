@@ -2,7 +2,7 @@
 
 [Requirements](Milestone%200A%20-%20Requirements%20Assessment.md) · [Architecture](Milestone%200B%20-%20Technical%20Architecture.md)
 
-**Design baseline.** These describe the intended system. The live page still checks connectivity only. Section 3 separates the migrated 2A schema from the target design. The business flows remain planned. Edit the Mermaid text below in this file. Use a Mermaid-capable Markdown preview or [GitHub’s Markdown viewer](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) when available. The older PNG is an overview only.
+**Design baseline.** These describe the intended system. The [2B checkpoint](ACCESS.md) adds accounts, role management and private evidence to the status page. Section 3 separates the migrated schema from later work. The business flows remain planned. Edit the Mermaid text below in this file. Use a Mermaid-capable Markdown preview or [GitHub’s Markdown viewer](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) when available. The older PNG is an overview only.
 
 ## Running foundation · 0C.3
 
@@ -13,6 +13,28 @@ flowchart LR
     View -->|Connected or unavailable| Template[Home template]
     Template -->|HTTP 200 or 503| Local
 ```
+
+## Running access and storage · 2B
+
+```mermaid
+flowchart TD
+    Operator[Local operator] -->|Provision member or first admin| DB[(PostgreSQL)]
+    Browser[Browser] -->|Credentials and CSRF token| Login[Django login and session]
+    Login --> DB
+    Login --> Roles[Check live administrator grant]
+    Roles -->|Serialized change and audit| DB
+    Login --> Validate[Bound and decode JPEG or PNG]
+    Validate --> Stage[Re-encode and reserve private key]
+    Stage -->|Insert staged reference| DB
+    Stage -->|Exclusive create| Files[(Private directory)]
+    Login --> Read{Owner of stage or purchase, or Finance on submitted evidence?}
+    Read -->|No| Deny[Log denial and return 404]
+    Read -->|Yes| Check[Check digest and log access]
+    Files --> Check
+    Check -->|Verified attachment| Browser
+```
+
+The server takes the actor from the session. An administrator needs a separate Finance grant for other members' submitted files. Private stages are visible only to their owner. A future submission service must link evidence to a revision.
 
 ## 1. Architecture · What communicates?
 
@@ -87,7 +109,7 @@ erDiagram
     }
 ```
 
-### Implemented in 2A · Submissions and history
+### Implemented through 2B · Submissions and history
 
 ```mermaid
 erDiagram
@@ -95,7 +117,9 @@ erDiagram
     accounts_user ||--o{ ledger_revision : submits
     ledger_request ||--|{ ledger_revision : retains
     ledger_eventbudget ||--o{ ledger_revision : covers
-    ledger_request ||--o{ ledger_receiptfile : scopes
+    ledger_request |o--o{ ledger_receiptfile : scopes
+    accounts_user |o--o{ ledger_receiptfile : stages
+    ledger_receiptfile |o--o{ ledger_accesslog : identifies
     ledger_revision ||--|{ ledger_receiptimage : orders
     ledger_receiptfile ||--o{ ledger_receiptimage : supplies
     accounts_user ||--o{ ledger_auditevent : acts
@@ -118,7 +142,7 @@ erDiagram
     }
 ```
 
-Within a request, revision numbers are unique. Within a revision, each file and each position can occur once. A private file can appear again on a later revision of the same request. Audit targets outside requests use a type and ID without a polymorphic foreign key. Denied lookups have no request link.
+An image file belongs to either a staging member or a purchase. A successful download records a file ID. A denial records neither file nor request ID. Within a request, revision numbers are unique. Within a revision, each file and each position can occur once. A private file can appear again on a later revision of the same request. Audit targets outside requests use a type and ID without a polymorphic foreign key. Denied lookups have no request link.
 
 ### Implemented in 2A · Review and internal log
 
