@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ title }}{% endblock %} · Reimburse</title>
+  <link rel="stylesheet" href="{% url 'portal-css' %}">
+  <script defer src="{% url 'portal-js' %}"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  {% block body %}{% endblock %}
+</body>
+</html>

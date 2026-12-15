@@ -1,0 +1,14 @@
+{% extends "layout.html" %}
+{% block body %}
+<div class="welcome">
+  <div class="cover">
+    {% include "parts/brand.html" %}
+    <div class="strap">Expense<br>reimbursements</div>
+    {% include "parts/coast.html" %}
+  </div>
+  <main id="main">
+    {% block content %}{% endblock %}
+    <footer>Local development · Fictional data only</footer>
+  </main>
+</div>
+{% endblock %}
