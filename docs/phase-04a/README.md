@@ -21,7 +21,7 @@ All 25 states use fictional records. Chrome captured the actual templates at 136
 | Screen | Inspect | Light | Dark |
 |---|---|---|---|
 | Empty overview | Start the first purchase without sample transactions. | [Desktop](empty.png) · [Phone](empty-mobile.png) | [Desktop](dark/empty.png) · [Phone](dark/empty-mobile.png) |
-| My reimbursements | Return first, latest revision totals, local search and correction filter. | [Desktop](overview.png) · [Phone](overview-mobile.png) | [Desktop](dark/overview.png) · [Phone](dark/overview-mobile.png) |
+| My reimbursements | Returns first. The status key filters purchases and shows subtotals for the latest revisions. | [Desktop](overview.png) · [Phone](overview-mobile.png) | [Desktop](dark/overview.png) · [Phone](dark/overview-mobile.png) |
 | New purchase | One private upload plus one new file, $41.60 for printing. | [Desktop](purchase.png) · [Phone](purchase-mobile.png) | [Desktop](dark/purchase.png) · [Phone](dark/purchase-mobile.png) |
 | Amount error | Focus moves to feedback. The entered details and private selection survive. | [Desktop](validation.png) · [Phone](validation-mobile.png) | [Desktop](dark/validation.png) · [Phone](dark/validation-mobile.png) |
 | Submit and add another | Reference confirmed. Only event and contact carry forward. | [Desktop](another.png) · [Phone](another-mobile.png) | [Desktop](dark/another.png) · [Phone](dark/another-mobile.png) |
