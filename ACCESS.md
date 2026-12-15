@@ -1,18 +1,51 @@
 # Milestone 2B · Local identity and evidence
 
-## Checkpoint and proposed changes
+## Checkpoint and decisions
 
 Independent QA approved 9ab0c4c after 35 tests and confirmation of the signed balance, single closure and sequence corrections. Project HQ approved the merge. On 14 December 2026 the exact head was marked ready and [PR #2](https://github.com/Benhur-007/reimbursement-system/pull/2) merged as 93d937a. Local main matched that tree and passed all 35 tests. Milestone 2A closed. Practice remains at 2eccaba.
 
 The BUS 362 report (pp. 6, 10, 21–27), presentation (member and Finance walkthroughs), instructor feedback and [0A rules](Milestone%200A%20-%20Requirements%20Assessment.md) inform this scope. Local Django accounts replace institutional identity for this project. Check ownership by authenticated ID, never by a supplied email. Retain the instructor corrections on internal reporting, requisitions, budgets and funds. No new financial writes.
 
 - Use Django authentication and server-side sessions, password validation, a local operator command for account creation and a one-time first administrator. Limit login attempts. Keep grant changes serialized and audited. Keep staff flags independent of Finance.
-- Add Pillow as the sole proposed runtime dependency to decode, bound and re-encode JPEG and PNG files without metadata. MIME and filenames alone cannot verify pixels. Use five images, 5 MB per image and 15 MB combined, with an 8,192 pixel side and 16 megapixel cap. Store random keys in private local storage outside static routes. Extend receipt references for owner-only staging before a future submission. Keep submitted evidence immutable.
+- Use Pillow as the only added runtime dependency to decode, bound and re-encode JPEG and PNG files without metadata. MIME and filenames alone cannot verify pixels. Use five images, 5 MB per image and 15 MB combined, with an 8,192 pixel side and 16 megapixel cap. Store random keys in private local storage outside static routes. Extend receipt references for owner-only staging before a future submission. Keep submitted evidence immutable.
 - Keep PostgreSQL socket-only. Narrowly expand permissions for login timestamps, controlled role changes and new evidence references. No infrastructure or paid services.
 
 ## Resume
 
-Branch `codex/2b-access` starts at 93d937a. Next implement and test accounts, grants, private uploads, retrieval and failure cleanup. Check Git status, migrations and this record before resuming. Run both verification scripts and seek independent review before merging.
+Branch `codex/2b-access` starts at 93d937a. Implementation verified locally and awaiting independent review. No known unfinished code changes. Start with `git status -sb`, `git log -5 --oneline`, `scripts/postgres status` and `.venv/bin/python manage.py showmigrations`. Keep this branch unmerged. Review the two migrations, restricted database grants, administrator race tests and private storage failure paths first.
+
+## Set up on the configured Mac
+
+For a new checkout, follow the [foundation tool setup](Milestone%200C.3%20-%20Foundation.md) and [database initialization](DATABASE.md#local-setup-and-interruption-recovery). For an existing migrated 2A checkout, use the project root and the locked environment.
+
+```zsh
+export UV_PYTHON_INSTALL_DIR="$PWD/.local/python" UV_CACHE_DIR="$PWD/.local/cache"
+.local/bootstrap/bin/uv sync --locked --managed-python
+scripts/postgres start
+.venv/bin/python manage.py migrate
+scripts/check
+scripts/check-bootstrap
+```
+
+The local operator provisions fictional members after checking membership. This avoids public registration or claiming another person's email. The command prompts twice for a password and uses Django's validators and hashing. Never put a password in the command or commit local keys. Run the first line below only on a database with no administrator grant history. It creates an inactive, passwordless operator identity for the initial audit entry. All later grants require the role page.
+
+```zsh
+.venv/bin/python manage.py provision cedar Cedar Vale cedar@example.test --first-admin
+.venv/bin/python manage.py provision iris Iris Fern iris@example.test
+.venv/bin/python manage.py runserver 127.0.0.1:8000
+```
+
+Open [Sign in](http://127.0.0.1:8000/login/) with the local username. The member account page links to private receipts and shows role management only for administrators. Sign out by POST. [Django authentication](https://docs.djangoproject.com/en/5.2/topics/auth/default/) rotates the session at login and clears it on logout. The server uses one-hour database sessions and browser-session cookies with HttpOnly and SameSite Lax. Login allows five attempts per normalized username bucket and thirty per source address over five minutes. Success clears the username counter. These counters live in a single local process and reset on restart.
+
+| Current authority | Permitted scope |
+|---|---|
+| Active member | Stage, list and download own private files. Read evidence on own purchases across revisions. |
+| Finance reviewer | Also read submitted evidence for other members. No access to another member's staged files. |
+| Finance VP | Same evidence scope. A separate decision authority check exists for future use. |
+| Administrator | Grant or revoke roles for active accounts through the audited page. No implicit Finance or VP authority. |
+| Django staff or superuser flags | No additional authority in these application routes. |
+
+Role access is additive. Account holders cannot promote themselves. Finance actors can view their own evidence as members but cannot review or decide their own claims. The permission predicates in [accounts/access.py](accounts/access.py) are prerequisites for future services. No review, approval or payment action is available.
 
 ### Identity checkpoint · ledger 0009
 
@@ -27,3 +60,12 @@ AccessLog can identify a successful file read. Denials omit both identifiers. No
 The database and filesystem cannot share a transaction. If a write fails, roll back the entire batch. Remove only files created by that attempt after confirming no database reference exists. If a commit is ambiguous, a crash occurs or cleanup fails, preserve the files. Inspect local storage against all receipt keys using the trusted operator account before any cleanup. Avoid retrying blindly. No automatic orphan collector or upload deduplication yet.
 
 The first browser run reached the administrator grant but its database assertion ran inside Playwright's event loop. Moved that assertion outside Playwright. The restricted runtime login separately passed staging, linked access, denial and live revocation on disposable PostgreSQL. All 57 tests and both verification scripts passed on rerun.
+
+## Verification and remaining risks
+
+- Ruff, Django checks, migration consistency, dependency lock and package compatibility passed. The full 57-test run includes the original 35 regression tests, PostgreSQL permission and race checks, Chrome sign-in, download, logout, administrator actions and the status page at phone and desktop widths. Fresh bootstrap, simulated legacy grants, restart and missing-key recovery passed.
+- On a disposable database, an additional manual check used the actual restricted app credentials. A staged image remained inaccessible to an administrator and a reviewer. An existing linked image was readable after a Finance grant and denied in the same session on the first request after revocation. The owner retained access. Eight attempts were logged. No development accounts, test database or network listener remained.
+- The 17 ledger tables and 32 single-column relationships match the edited ERDs. The two composite foreign keys remain. Empty disposable migration reversal and reapplication passed, as did direct SQL rejection of the mismatched settlement and acceptance of the corrected total.
+- Local HTTP only. Do not expose this development server. No production TLS, distributed throttle, identity verification service, password recovery interface, antivirus, deployment checks or populated restore exercise. The Mac operator and database owner are trusted. Expiry takes effect at the next authorization check. There is no background expiry event. Avoid changing accounts or privileges using direct SQL.
+- [Upload controls](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html) use [Pillow decoding](https://pillow.readthedocs.io/en/stable/reference/Image.html) and bounded, private storage. User quotas, retention, crash recovery tooling, deletion and real submissions remain future work. Never use real receipts. No public download path is configured.
+- Before enabling submissions, revalidate ownership, count and aggregate size across selected stages, implement atomic request attachment and retry handling, and preserve history. Before Finance writes, recheck permissions, serialize corrections and approvals, lock shared budgets and funds, revalidate balances, prevent self-action through groups and preserve all settlement and audit guarantees. No new AI, integration or payment service.
