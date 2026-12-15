@@ -1,5 +1,7 @@
 # Milestone 2B · Local identity and evidence
 
+**Phase 02 closed.** Independent QA and Project HQ approved PR #3, merged at `6fcea2b`. Earlier resume notes below are historical. See [Phase 03](INTERFACE.md) for current screens, verified access and pending review.
+
 ## Checkpoint and decisions
 
 Independent QA approved 9ab0c4c after 35 tests and confirmation of the signed balance, single closure and sequence corrections. Project HQ approved the merge. On 14 December 2026 the exact head was marked ready and [PR #2](https://github.com/Benhur-007/reimbursement-system/pull/2) merged as 93d937a. Local main matched that tree and passed all 35 tests. Milestone 2A closed. Practice remains at 2eccaba.

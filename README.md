@@ -4,7 +4,7 @@ An independent learning and portfolio project inspired by Ascend SFU. All users,
 
 The planned app lets members submit purchases and track reimbursements. Finance verifies evidence, the Finance VP makes decisions, and staff record external payments. Requested, approved and paid amounts remain separate so every difference can be explained. The app never transfers money.
 
-**Milestones 0C and 2A closed.** The 2B review branch adds local accounts, audited role administration and private receipt staging. The reimbursement workflow remains disabled.
+**Phase 02 closed at 6fcea2b.** Phase 03 adds a responsive portal for local accounts, role administration and private receipt storage. [Review the screens and screenshots](INTERFACE.md). Purchase, decision and payment screens are labelled design previews. Financial writes remain disabled.
 
 On first use, follow [2B setup and provisioning](ACCESS.md#set-up-on-the-configured-mac) to sync the image decoder, migrate the database and create fictional accounts. For earlier checkouts, also see [database setup and recovery](DATABASE.md#local-setup-and-interruption-recovery).
 
@@ -19,6 +19,7 @@ Open [the local status page](http://127.0.0.1:8000/) or [sign in](http://127.0.0
 
 ## Project guide
 
+- [Phase 03 design, review walkthrough and screenshots](INTERFACE.md)
 - [2B permissions, evidence and verification](ACCESS.md)
 - [Database decisions, verification and read-only inspection](DATABASE.md)
 - [Foundation setup and verification](Milestone%200C.3%20-%20Foundation.md)
