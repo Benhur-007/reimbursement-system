@@ -6,7 +6,7 @@ from django.db.models import F, Q
 from django.db.models.functions import Lower
 from django.utils import timezone
 
-from .fields import CentsField
+from .fields import CentsField, SignedCentsField
 
 
 class Role(models.TextChoices):
@@ -296,8 +296,8 @@ class Decision(models.Model):
     outcome = models.CharField(max_length=10, choices=Outcome)
     reason = models.TextField(blank=True)
     # Snapshots may already be negative after a justified overrun.
-    event_available_cents = models.BigIntegerField(null=True, blank=True)
-    fund_available_cents = models.BigIntegerField(null=True, blank=True)
+    event_available_cents = SignedCentsField(null=True, blank=True)
+    fund_available_cents = SignedCentsField(null=True, blank=True)
     overrun_reason = models.TextField(blank=True)
 
     class Meta:
@@ -420,6 +420,11 @@ class PaymentEvent(models.Model):
 
     class Meta:
         constraints = [
+            models.UniqueConstraint(
+                fields=["group"],
+                condition=Q(status=PaymentStatus.CLOSED),
+                name="one_closure_per_group",
+            ),
             models.CheckConstraint(
                 condition=Q(status__in=PaymentStatus.values), name="event_payment_status"
             ),

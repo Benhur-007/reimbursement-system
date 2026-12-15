@@ -155,7 +155,7 @@ erDiagram
     }
 ```
 
-Category and verified details are mandatory for completed verification. A return can instead identify unreadable evidence and explain the correction needed.
+Event and fund snapshots are signed whole CAD cents. Negative balances represent overruns. Category and verified details are mandatory for completed verification. A return can instead identify unreadable evidence and explain the correction needed.
 
 ### Implemented in 2A · External payment records
 
@@ -183,7 +183,7 @@ erDiagram
     }
 ```
 
-A fork means many and a circle allows zero. Only one unreleased assignment is permitted per expense. Closed groups keep their links. Cancelled groups preserve released items. The cheque requisition is a payment group with a cheque method. Amounts stay blank until known.
+A fork means many and a circle allows zero. Only one unreleased assignment is permitted per expense. Each group permits at most one closed event. Other event statuses may repeat. Closed groups keep their links. Cancelled groups preserve released items. The cheque requisition is a payment group with a cheque method. Amounts stay blank until known.
 
 ### Planned only · No migrations yet
 

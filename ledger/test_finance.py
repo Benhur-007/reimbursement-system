@@ -1,8 +1,10 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from decimal import Decimal
 from threading import Barrier
 
 import psycopg
+from django.core.exceptions import ValidationError
 from django.db import IntegrityError, connections, transaction
 from django.db.models import Sum
 from django.utils import timezone
@@ -283,3 +285,57 @@ class FinancialTests(PurchaseCase):
         race(lambda: self.settle(PaymentGroup.objects.get(), 10_000, [10_000]))
         self.assertEqual(PaymentEvent.objects.filter(status=PaymentStatus.CLOSED).count(), 1)
         self.assertEqual(GroupItem.objects.get().actual_cents, 10_000)
+
+    def test_signed_balance_snapshots(self):
+        review = self.review(self.purchase())
+        for field in ("event_available_cents", "fund_available_cents"):
+            for invalid in (12.99, Decimal("-0.25"), "1.20", True, False):
+                with (
+                    self.subTest(field=field, invalid=invalid),
+                    transaction.atomic(),
+                    self.assertRaises(ValidationError),
+                ):
+                    self.approve(
+                        review, 10_000, overrun_reason="Extra attendees", **{field: invalid}
+                    )
+        self.assertFalse(Decision.objects.exists())
+        self.approve(
+            review,
+            10_000,
+            event_available_cents=-125,
+            fund_available_cents=-250,
+            overrun_reason="Extra attendees",
+        )
+        decision = Decision.objects.get()
+        self.assertEqual(
+            (decision.event_available_cents, decision.fund_available_cents), (-125, -250)
+        )
+        with self.assertRaises(ValidationError):
+            Decision.objects.update(fund_available_cents=True)
+
+    def test_duplicate_closure_in_one_transaction_rolls_back(self):
+        group = self.draft(self.approve(self.review(self.purchase()), 10_000))
+        for _ in range(2):
+            PaymentEvent.objects.create(
+                group=group, actor=self.other, status=PaymentStatus.HELD
+            )
+        with self.assertRaises(IntegrityError) as caught, transaction.atomic():
+            PaymentEvent.objects.create(
+                group=group,
+                actor=self.other,
+                status=PaymentStatus.CLOSED,
+                evidence_reference="First confirmation",
+            )
+            self.settle(group, 10_000, [10_000])
+        self.assertEqual(
+            caught.exception.__cause__.diag.constraint_name, "one_closure_per_group"
+        )
+        group.refresh_from_db()
+        self.assertEqual(group.status, PaymentStatus.DRAFT)
+        self.assertIsNone(group.confirmed_total_cents)
+        self.assertIsNone(group.completed_at)
+        self.assertIsNone(group.items.get().actual_cents)
+        self.assertEqual(group.events.count(), 2)
+        self.settle(group, 10_000, [10_000])
+        self.assertEqual(group.events.filter(status=PaymentStatus.CLOSED).count(), 1)
+        self.assertEqual(group.items.get().actual_cents, 10_000)
