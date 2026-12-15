@@ -75,6 +75,17 @@ class AccessTests(TestCase):
             self.client.post("/login/", dict(username="fern", password="wrong"))
         self.assertEqual(self.client.post("/login/", data).status_code, 429)
 
+    def test_deactivated_account_loses_session_and_cannot_sign_in(self):
+        self.client.force_login(self.member)
+        self.member.is_active = False
+        self.member.save()
+        self.assertEqual(self.client.get("/account/").status_code, 302)
+        response = self.client.post(
+            "/login/", dict(username="fern", password="fictional-signin")
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get("/account/").status_code, 302)
+
     def test_member_and_staff_cannot_escalate(self):
         self.member.is_staff = self.member.is_superuser = True
         self.member.save()
