@@ -47,6 +47,15 @@ def check_role(role):
         if {name for (name,) in writable} != (expected if role == "app" else set()):
             raise RuntimeError(f"Unexpected writable tables for {role}")
 
+        may_upgrade, may_grant = db.execute("""
+            SELECT has_function_privilege(current_user,
+                     'public.upgrade_password_hash(bigint,text,text)', 'EXECUTE'),
+                   has_function_privilege(current_user,
+                     'public.change_access(bigint,bigint,text,timestamptz,bigint,text)', 'EXECUTE')
+        """).fetchone()
+        if (may_upgrade, may_grant) != (role == "rehash", role == "app"):
+            raise RuntimeError(f"Unexpected function permissions for {role}")
+
         if role == "app":
             changes = db.execute("""
                 SELECT table_name, column_name, privilege_type
@@ -72,6 +81,14 @@ def check_role(role):
                 ).fetchone()[0]
                 if not safe:
                     raise RuntimeError(f"Unsafe history permissions on {table}")
+        elif role == "rehash":
+            readable = db.execute("""
+                SELECT relname FROM pg_class
+                WHERE relnamespace='public'::regnamespace AND relkind='r'
+                AND has_any_column_privilege(current_user, oid, 'SELECT')
+            """).fetchall()
+            if readable:
+                raise RuntimeError("Password upgrade login can read application data")
         else:
             db.execute("SELECT requested_cents FROM ledger_revision LIMIT 0")
             db.execute("SELECT actual_cents FROM ledger_groupitem LIMIT 0")
@@ -81,3 +98,4 @@ def check_role(role):
 if __name__ == "__main__":
     check_role("app")
     check_role("reader")
+    check_role("rehash")
