@@ -113,3 +113,13 @@ Use the [gallery](docs/phase-04a/README.md) to match the returned message to its
 Select **Needs correction** on the overview. Why do the $32.00 and $254.08 status totals stay visible when only one row matches? Try **Dark**, refresh and then switch to **Auto**. At 200% text size, find the correction from the keyboard and read the requested amount. Explain why checking only the page width could miss digits stacked vertically.
 
 **Navigation exercise.** With a fictional VP account, open Review queue and press Tab from its navigation link. Identify which mark stays with the current page and which moves with keyboard focus. On a phone-sized viewport, repeat inside Menu and press Escape. Confirm focus returns to Menu. Open Account settings in the phone menu. Predict where focus will go after each of two Escape presses, then try it.
+
+## Phase 04B · Two approvals, one balance
+
+An approval reserves club money. A member has not received it yet. Two events may have separate budgets but draw from one funding source. Locking only the requests would let two VPs rely on the same old balance.
+
+**Try it with fictional data.** Create a $50 fund and two $100 event budgets using that fund. Submit distinct purchases of $30 and $25 with different images. Verify both and open their VP decisions in separate tabs. Approve $30. Try confirming $25 in the older tab.
+
+Predict what happens before refreshing. The new fund balance is $20, so the earlier confirmation must fail. Confirm again with an explanation for the $5 overrun. Check the Internal Log for $55 approved, $55 reserved and $0 reimbursed. The fund has -$5 available. The two event balances are $70 and $75. Sign in as the member and confirm that the overrun explanation is private.
+
+Trace the [shared fund test](ledger/test_workflow.py) to [finance_action](ledger/migrations/0013_finance.py). Find the fund lock and the later balance read. Explain why two approvals on different purchases still have to wait for each other.

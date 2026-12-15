@@ -11,6 +11,15 @@ Apply this standard to every phase. Deliver the strongest functional and visual 
 - Prevent avoidable mistakes, preserve valid entries and provide a way back. Keep sensitive actions deliberate. Enforce ownership and permissions on the server.
 - Inspect rendered pages with fictional data in both themes, on desktop and mobile, at enlarged text sizes and with keyboard navigation. Verify focus, reduced motion, empty, success, validation and access-denied states. Check adjacent screens after shared changes. Refresh representative captures in the existing gallery.
 
+## Phase 04B · Finance workspace
+
+This section supersedes earlier preview descriptions. The [Finance gallery](docs/phase-04b/README.md) covers live role-specific screens. Only Payments preview remains fictional and read-only. The existing theme selector, mobile menu and member workflow stay in place.
+
+- The default queue shows outstanding Finance work oldest first. Each stage filter shows request count and requested dollars. Return to Awaiting Finance to reset. A verified purchase opens its decision controls for VPs. Rejected requests stay accessible through their own filter.
+- Compare submitted details and revision-relative image links beside verified fields. View image uses the private download endpoint. Download stays available without scripting. Member messages are separate from Finance notes. A VP can see the verifier, warning resolutions and earlier evidence.
+- The approval projection shows the event and selected fund after the proposed amount, using exact integer cents. Changes to amount or funding clear confirmation. Errors keep the form available and require fresh VP confirmation. Overspending has a text label as well as a colour cue.
+- Budget meters represent reserved plus spent against allocation. Zero limits and overruns use the figures directly. The Internal Log distinguishes outstanding reservations, original approvals and confirmed payments. Member tracking labels approval as pending payment.
+
 ## Phase 04A · Product review
 
 [All 26 screens and states in light and dark](docs/phase-04a/README.md) · [Member walkthrough](PHASE04A.md) · [Access rules](ACCESS.md#phase-04a--member-access)

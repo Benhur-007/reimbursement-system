@@ -20,6 +20,7 @@ Open [the local status page](http://127.0.0.1:8000/) or [sign in](http://127.0.0
 
 ## Project guide
 
+- [Phase 04B Finance guide](PHASE04B.md) · [Finance gallery](docs/phase-04b/README.md)
 - [Phase 04A member guide](PHASE04A.md)
 - [Product design and research](INTERFACE.md) · [Light and dark screenshot gallery](docs/phase-04a/README.md)
 - [2B permissions, evidence and verification](ACCESS.md)
