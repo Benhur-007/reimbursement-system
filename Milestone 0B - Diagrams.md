@@ -40,6 +40,27 @@ flowchart TD
 
 The server takes the actor from the session. An administrator needs a separate Finance grant for other members' submitted files. Private stages are visible only to their owner. A future submission service must link evidence to a revision.
 
+## Running interface · Phase 03
+
+```mermaid
+flowchart TD
+    Browser[Browser] --> Public[Local status and sign-in]
+    Public --> Session[Authenticated session]
+    Session --> Member[Overview and private receipts]
+    Member --> Storage[2B staging and authorized downloads]
+    Session --> Grants{Current grants}
+    Grants -->|Administrator| Access[Active accounts and audited grants]
+    Session --> Personal[Purchase, tracking and correction examples]
+    Grants -->|Finance reviewer or VP| Staff[Queue, verification, log, payments and budgets]
+    Grants -->|VP only| Decision[Decision example]
+    Grants -->|Missing required grant| Denied[HTTP 403]
+    Personal --> Preview[Read-only preview templates]
+    Staff --> Preview
+    Decision --> Preview
+```
+
+[Phase 03 screens](INTERFACE.md) use the 2B services above. Role checks run on the server. The preview paths accept GET and HEAD only and read no purchase records. The following financial flows remain planned.
+
 ## 1. Architecture · What communicates?
 
 ```mermaid

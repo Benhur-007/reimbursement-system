@@ -1,6 +1,36 @@
 {% extends "base.html" %}
+{% block heading %}
+<div>
+  <p class="eyebrow">Welcome, {{ user.first_name|default:user.username }}</p>
+  <h1>{{ title }}</h1>
+</div>
+{% endblock %}
 {% block content %}
-<h1>Member account</h1>
-<p><a href="{% url 'receipts' %}">Private receipts</a></p>
-{% if administrator %}<a href="{% url 'roles' %}">Manage roles</a>{% endif %}
+<section class="feature">
+  <div>
+    <h2>{% if count %}{{ count }} image{{ count|pluralize }} stored privately{% else %}Start with your receipts{% endif %}</h2>
+    <p>Keep receipt images in your private library. Only you can access them before submission.</p>
+    <a class="button" href="{% url 'receipts' %}">{% if count %}Open receipt library{% else %}Add receipts{% endif %} <span aria-hidden="true">→</span></a>
+  </div>
+  <svg viewBox="0 0 240 170" width="225" aria-hidden="true">
+    <ellipse cx="121" cy="151" rx="100" ry="9" fill="#b1dacc"/>
+    <path fill="#19685e" d="M36 143L22 48q-2-10 8-10h55l14 15h98l10 94H41z"/>
+    <g transform="rotate(10 125 80)">
+      <path fill="#fff" stroke="#8cc3af" d="M76 13l10 6 10-6 10 6 10-6 10 6 10-6 10 6 10-6 10 6 10-6v115H76z"/>
+      <path stroke="#87aa9f" stroke-width="4" d="M91 36h33m-33 13h49m10 0h11M91 60h41m18 0h11M91 72h70"/>
+    </g>
+    <path fill="#3d9d88" d="M36 139l17-56q1-6 8-6h158q7 0 5 8l-19 56q-2 6-9 6H42q-8 0-6-8"/>
+    <circle cx="181" cy="126" r="28" fill="#ffce95"/>
+    <path d="M173 122v-5a8 8 0 0 1 16 0v5m-19 0h22v17h-22z" fill="none" stroke="#174c46" stroke-width="4" stroke-linejoin="round"/>
+  </svg>
+</section>
+<section class="panel stack">
+  <h2>Request status</h2>
+  <p>Submissions and live tracking are not available yet. Storing a receipt does not send it to Finance.</p>
+  <div class="preview-links">
+    <a href="{% url 'purchase' %}">Preview purchase form →</a>
+    <a href="{% url 'tracking' %}">Preview payment progress →</a>
+    <a href="{% url 'correction' %}">Preview a correction →</a>
+  </div>
+</section>
 {% endblock %}

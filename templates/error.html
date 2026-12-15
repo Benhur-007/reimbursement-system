@@ -1,0 +1,8 @@
+{% extends "public.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<p class="eyebrow">Reimbursement portal</p>
+<h1>{{ heading }}</h1>
+<p role="alert">{{ guidance }}</p>
+<a class="button" href="{% url 'account' %}">Return to portal</a>
+{% endblock %}

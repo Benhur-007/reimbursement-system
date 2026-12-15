@@ -78,3 +78,13 @@ No personal exercise recorded. Use the [fictional setup](ACCESS.md#set-up-on-the
 1. Read [the grayscale round trip](ledger/test_evidence.py). Why would checking image dimensions and a digest alone miss a receipt whose text had turned white?
 2. Compare `fern` and `ｆｅｒｎ` in [the login tests](accounts/test_login.py). Sketch the counters if an earlier success finishes after four later attempts, then after a new window starts.
 3. Follow [the restricted login test](accounts/test_rehash.py). Explain why both password verification and a comparison with the stored hash are needed. Which role can update the login timestamp, and which can execute the upgrade function?
+
+## Phase 03 · Interface practice
+
+No personal practice recorded yet. Start with [the portal and walkthrough](INTERFACE.md). Use only fictional data. For each exercise write down one prediction, what happened and one change you would test next.
+
+1. **Figma.** In a new personal practice file sketch a 390 px member tracker and a 1366 px reviewer queue. Use Auto Layout to stack a row on mobile. Make variants for correction and rejection. Show which one permits editing. Leave the course prototype untouched.
+2. **HTML and CSS.** Inspect [the payment table](templates/preview/expenses.html). Trace the caption, column headers and row headers. In browser developer tools resize from 1024 to 390 px. Toggle the rule for `td::before` in [the stylesheet](static/portal.css). Which labels would be lost?
+3. **Django templates.** Trace `/preview/queue/` through [the routes](config/urls.py), [screen permissions](ledger/previews.py), [navigation](templates/base.html) and [queue template](templates/preview/queue.html). Predict what an administrator without Finance access sees at the direct URL. Test with the fictional accounts from [setup](ACCESS.md#set-up-on-the-configured-mac).
+4. **JavaScript and accessibility.** At phone width open Menu with Enter, Tab to a link and press Escape. Inspect `hidden`, `aria-expanded` and keyboard focus. Disable JavaScript and reload. Explain why navigation still works. Compare the file count check in [portal.js](static/portal.js) with server validation and the six-file test in [the browser journey](accounts/test_portal.py).
+5. **Usability.** Give a classmate the fictional screenshots only. Ask them to find the amount Fern received for supplies, explain both reductions and say whether storing a receipt sends it to Finance. Record time, first click and any hesitation without identifying the participant. Sketch one revision and repeat. Expected answers are $85, $10 for personal items, $5 for delivery and no submission.

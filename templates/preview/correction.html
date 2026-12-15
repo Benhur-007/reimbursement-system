@@ -1,0 +1,20 @@
+{% extends "preview/base.html" %}
+{% block content %}
+<section class="panel stack">
+  <div class="row"><h2>Name tags · R-104</h2><span class="tag warning">Needs correction</span></div>
+  <p><strong>Finance message · Dec 9</strong><br>The total is cut off. Replace the image with one that shows the full receipt.</p>
+  <div class="columns">
+    <div class="stack">
+      <h3>Revision 1 · Retained</h3>
+      <p>Winter workshop · $32.00 requested<br>Original image · Dec 8, 2026</p>
+    </div>
+    <div class="stack">
+      <h3>Revision 2 · Proposed</h3>
+      <label>Requested amount (CAD)<input disabled value="32.00"></label>
+      <div class="upload">Replacement image · Full receipt</div>
+    </div>
+  </div>
+  <p>Resubmission keeps R-104 and starts a fresh review. Only returned requests can be corrected. A rejected request needs a VP to reopen it first.</p>
+</section>
+<a href="{% url 'tracking' %}">← Request details</a>
+{% endblock %}
