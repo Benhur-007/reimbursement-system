@@ -11,7 +11,7 @@
     <div><dt>Reimbursed</dt><dd>{% if row.paid %}${{ row.paid }}{% else %}—{% endif %}</dd></div>
   </dl>
   {% if row.editable %}{% include "parts/returned.html" %}
-  {% elif row.request.status == "submitted" %}<p><strong>Next step · Finance review</strong><br>No action needed. Check this page for updates.</p>
+  {% elif row.request.status == "submitted" %}<p><strong>Next step · Finance review</strong><br>No action needed.</p>
   {% elif row.outcome %}<p><strong>{{ row.outcome }}</strong>{% if row.message %}<br>VP decision · {{ row.message }}{% endif %}{% if row.shortfall %}<br>External payment · {{ row.shortfall }}{% endif %}</p>
   {% else %}<p>{{ row.message|default:"Check here for updates." }}</p>{% endif %}
 </section>
@@ -29,7 +29,7 @@
         <div><dt>Contact</dt><dd>{{ row.contact }}</dd></div>
       </dl>
       <div class="actions">{% for image in row.images.all %}{% include "parts/image-link.html" %}{% endfor %}</div>
-      {% if row.was_returned %}<p class="note"><strong>Returned · {{ row.updated|date:"M j, Y · g:i a" }}</strong><br>{{ row.message }}</p>{% endif %}
+      {% if row.was_returned and not forloop.first %}<p class="note"><strong>Returned · {{ row.updated|date:"M j, Y · g:i a" }}</strong><br>{{ row.message }}</p>{% endif %}
     </li>
     {% endfor %}
   </ol>

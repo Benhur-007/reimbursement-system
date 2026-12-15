@@ -3,17 +3,17 @@
 <div class="spread">
   <section class="stack sheet">
     <h2>Private uploads</h2>
-    <p>Only you can see these images. Select them on a purchase to share them with Finance.</p>
+    <p>Only you can see these until submission.</p>
     {% for file in staged %}
       <div class="line row">
         <strong>Private upload {{ forloop.counter }} · {{ file.image_format }}</strong>
         <a href="{% url 'download' file.pk %}" aria-label="Download image {{ forloop.counter }} from private uploads">Download image {{ forloop.counter }} ↓</a>
       </div>
-    {% empty %}<p class="blank">No private uploads. You can also add images when you submit a purchase.</p>{% endfor %}
+    {% empty %}<p class="blank">No private uploads yet.</p>{% endfor %}
     <a href="{% url 'purchase' %}">Start a purchase →</a>
   </section>
   <section class="stack sheet">
-    <h2>Store images for later</h2>
+    <h2>Store for later</h2>
     {% if error %}<div role="alert" tabindex="-1" id="upload-error">{{ error }} Select your files again.</div>{% endif %}
     <form method="post" enctype="multipart/form-data" class="stack">
       {% csrf_token %}
@@ -31,6 +31,6 @@
       <strong>Request R-{{ version.grouper.request_id }} · Revision {{ version.grouper.number }}</strong>
       <div class="actions">{% for image in version.list %}{% include "parts/image-link.html" %}{% endfor %}</div>
     </div>
-  {% empty %}<p class="blank">Your evidence will appear here by request and revision.</p>{% endfor %}
+  {% empty %}<p class="blank">No submitted images yet.</p>{% endfor %}
 </section>
 {% endblock %}

@@ -82,13 +82,21 @@ def account(request):
     latest = Revision.objects.filter(request_id=OuterRef("request_id")).order_by("-number")
     rows = [describe(row) for row in history(request.user).filter(pk=latest.values("pk")[:1])]
     rows.sort(key=lambda row: (row.editable, row.updated), reverse=True)
+    # Only latest, owner-visible revisions contribute to each status subtotal.
+    groups = {}
+    for row in rows:
+        group = groups.setdefault(row.label, {"count": 0, "cents": 0})
+        group["count"] += 1
+        group["cents"] += row.requested_cents
+    for group in groups.values():
+        group["amount"] = dollars(group["cents"])
     return portal(
         request,
         "account.html",
         "My reimbursements",
         rows=rows,
         total=dollars(sum(row.requested_cents for row in rows)),
-        corrections=sum(row.editable for row in rows),
+        groups=groups,
         count=ReceiptFile.objects.filter(staged_by=request.user, request=None).count(),
     )
 

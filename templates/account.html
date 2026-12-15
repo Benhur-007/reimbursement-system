@@ -8,15 +8,31 @@
 {% block content %}
 {% if rows %}
 <section class="book stack">
-  <div class="balance row">
-    <div><h2>Total requested</h2><strong>${{ total }}</strong> <small>CAD</small></div>
-    <p>Across {{ rows|length }} purchase{{ rows|pluralize }} · Latest revisions</p>
+  <div class="balance">
+    <div>
+      <h2>Total requested · CAD</h2>
+      <strong>${{ total }}</strong>
+      <small>{{ rows|length }} purchase{{ rows|pluralize }}</small>
+    </div>
+    <div class="breakdown">
+      <svg class="ring" aria-hidden="true" viewBox="0 0 100 100" hidden>
+        {% for label, group in groups.items %}
+        <circle class="segment{% if label == 'Needs correction' %} revise{% endif %}" cx="50" cy="50" r="41" pathLength="100" data-cents="{{ group.cents }}"/>
+        {% endfor %}
+      </svg>
+      <div class="legend">
+        {% for label, group in groups.items %}
+        <button type="button" disabled aria-pressed="false" data-status="{{ label }}"
+          {% if label == 'Needs correction' %}class="revise" id="returned"{% endif %}>
+          <span>{{ label }} ({{ group.count }})</span>
+          {% if groups|length > 1 %}<b>${{ group.amount }}</b>{% endif %}
+        </button>
+        {% endfor %}
+      </div>
+    </div>
   </div>
   <div id="filters" class="row" hidden>
-    <div class="tabs">
-      <button type="button" aria-pressed="true" id="all">All purchases</button>
-      {% if corrections %}<button type="button" aria-pressed="false" id="returned">Needs correction ({{ corrections }})</button>{% endif %}
-    </div>
+    <button type="button" class="reset" id="all" hidden>Clear status ×</button>
     <label class="search"><span class="sr">Find a purchase by reference, purpose or event</span>
       <svg aria-hidden="true" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6" fill="none"><circle cx="8" cy="8" r="6"/><path d="M12 12l6 6"/></svg>
       <input type="search" placeholder="Find a purchase" id="find">
@@ -27,11 +43,13 @@
     <caption class="sr">Purchases with corrections first, then latest updates</caption>
     <thead><tr><th>Purchase</th><th>Updated</th><th>Status</th><th class="money">Requested</th></tr></thead>
     {% for row in rows %}
-    <tbody {% if row.editable %}class="attention"{% endif %}>
+    <tbody data-status="{{ row.label }}" {% if row.editable %}class="attention"{% endif %}>
       <tr>
         <th scope="row">
-          <a href="{% url 'tracking' row.request_id %}">{{ row.purpose }} <span aria-hidden="true">↗</span></a>
-          <small>R-{{ row.request_id }} · {{ row.event.name }} · Revision {{ row.number }}</small>
+          <div class="purchase-name">
+          <svg viewBox="0 0 32 36" width="29" height="33" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M5 3h22v30l-6-4-5 4-5-4-6 4z"/><path d="M10 10h12m-12 6h7m-7 6h10"/></svg>
+          <div><a href="{% url 'tracking' row.request_id %}">{{ row.purpose }} <span aria-hidden="true">↗</span></a>
+          <small>R-{{ row.request_id }} · {{ row.event.name }} · Revision {{ row.number }}</small></div></div>
         </th>
         <td data-label="Updated">{{ row.updated|date:"M j, Y" }}</td>
         <td data-label="Status"><span class="tag{% if row.editable %} warning{% endif %}">{{ row.label }}</span></td>
@@ -47,8 +65,8 @@
 <section class="empty">
   <svg viewBox="0 0 80 68" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path fill="#d9e7e3" d="M8 54V15h24l8 7h32v32z"/><path fill="#fff" d="M21 46V5h38v41z"/><path d="M29 15h22m-22 7h13"/><path fill="#bbd6cc" d="M2 31h76l-7 28H9z"/><path d="M34 42h12"/></svg>
   <h2>No purchases yet</h2>
-  <p>Start a purchase with your first receipt. You’ll get a reference to track it here.</p>
+  <p>Submit a purchase to track it here.</p>
 </section>
 {% endif %}
-<div class="library-link row"><span>{{ count }} private image{{ count|pluralize }} available</span><a href="{% url 'receipts' %}">Receipt library →</a></div>
+{% if count %}<a class="library-link" href="{% url 'receipts' %}">{{ count }} private image{{ count|pluralize }} available →</a>{% endif %}
 {% endblock %}

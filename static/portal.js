@@ -66,7 +66,9 @@ document.addEventListener("DOMContentLoaded", () => {
       picker.setCustomValidity(warning);
       selection.classList.toggle("invalid", over);
       selection.textContent = warning || (files.length > 1 ? files.map(f => f.name).join(", ") : "");
+      picker.closest(".upload").classList.toggle("chosen", files.length > 0 && !over);
       if (summary) {
+        summary.querySelectorAll("i").forEach((slot, i) => slot.classList.toggle("filled", i < count));
         const amount = document.getElementById("id_amount").value.trim();
         const event = document.getElementById("id_event");
         const valid = /^[0-9]{1,17}(?:\.[0-9]{1,2})?$/.test(amount);
@@ -99,7 +101,20 @@ document.addEventListener("DOMContentLoaded", () => {
   const filters = document.getElementById("filters");
   if (filters) {
     const all = document.getElementById("all");
-    const returned = document.getElementById("returned");
+    const choices = [...document.querySelectorAll(".legend button")];
+    const ring = document.querySelector(".ring");
+    const segments = [...ring.querySelectorAll("circle")];
+    // Floating point is for arc lengths only. All displayed amounts come from Django.
+    const total = segments.reduce((sum, item) => sum + Number(item.dataset.cents), 0);
+    let offset = 0;
+    segments.forEach(segment => {
+      const length = Number(segment.dataset.cents) * 100 / total;
+      segment.setAttribute("stroke-dasharray", length + " 100");
+      segment.setAttribute("stroke-dashoffset", -offset);
+      offset += length;
+    });
+    if (choices.length > 1) ring.removeAttribute("hidden");
+    let selected;
     const find = document.getElementById("find");
     const rows = document.querySelectorAll(".purchases tbody");
     const empty = document.getElementById("no-match");
@@ -107,7 +122,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const term = find.value.trim().toLowerCase();
       let count = 0;
       rows.forEach(row => {
-        row.hidden = (returned?.ariaPressed === "true" && !row.classList.contains("attention"))
+        row.hidden = (selected && selected.dataset.status !== row.dataset.status)
           || !row.querySelector("th").textContent.toLowerCase().includes(term);
         if (!row.hidden) count++;
       });
@@ -115,15 +130,28 @@ document.addEventListener("DOMContentLoaded", () => {
       empty.hidden = count !== 0;
     }
     function choose(active) {
-      for (const tab of filters.querySelectorAll("button")) tab.ariaPressed = String(tab === active);
+      selected = selected === active ? null : active;
+      choices.forEach((button, i) => {
+        button.ariaPressed = String(button === selected);
+        segments[i].classList.toggle("muted", Boolean(selected && selected !== button));
+      });
+      all.hidden = !selected;
       filter();
     }
-    all.addEventListener("click", () => choose(all));
-    returned?.addEventListener("click", () => choose(returned));
+    if (choices.length > 1) {
+      choices.forEach(button => {
+        button.disabled = false;
+        button.addEventListener("click", () => choose(button));
+      });
+    }
+    all.addEventListener("click", () => {
+      selected?.focus();
+      choose(null);
+    });
     find.addEventListener("input", filter);
     empty.querySelector("button").addEventListener("click", () => {
       find.value = "";
-      choose(all);
+      choose(null);
       find.focus();
     });
     filters.hidden = false;

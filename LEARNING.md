@@ -110,4 +110,4 @@ Use the [gallery](docs/phase-04a/README.md) to match the returned message to its
 .venv/bin/python manage.py test ledger.test_member.MemberPageTests.test_positions_follow_revision_even_when_file_numbers_differ
 ```
 
-Try **Dark**, refresh and then switch to **Auto**. At 200% text size, find the correction from the keyboard and read the requested amount. Explain why checking only the page width could miss digits stacked vertically.
+Select **Needs correction** on the overview. Why do the $32.00 and $254.08 status totals stay visible when only one row matches? Try **Dark**, refresh and then switch to **Auto**. At 200% text size, find the correction from the keyboard and read the requested amount. Explain why checking only the page width could miss digits stacked vertically.

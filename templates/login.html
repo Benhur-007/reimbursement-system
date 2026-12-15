@@ -3,12 +3,11 @@
 {% block content %}
 <p class="eyebrow">Club reimbursements</p>
 <h1>Sign in</h1>
-<p>Use your local account to open your workspace.</p>
 <form method="post" class="stack">
   {% csrf_token %}
   {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
   {% include "parts/fields.html" %}
   <button>Sign in <span aria-hidden="true">→</span></button>
 </form>
-<p class="help">Need access? Ask your club administrator. <a href="{% url 'home' %}">Check status</a></p>
+<p class="help">Need access? Ask your club admin. <a href="{% url 'home' %}">Check status</a></p>
 {% endblock %}
