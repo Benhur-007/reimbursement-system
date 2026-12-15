@@ -25,14 +25,15 @@
           {% include "parts/link.html" with url="budgets" name="Budgets & funding" icon="M4 20V9h4v11zM10 20V4h4v16zM16 20v-7h4v7z" %}
         {% endif %}
       </nav>
-      <div class="preferences">
-        {% include "parts/theme.html" %}
-        <div class="identity">
+      <details class="preferences">
+        <summary>
           <span class="avatar" aria-hidden="true">{{ user.username|first|upper }}</span>
-          <strong>{{ user.username }}</strong>
-          <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button>Sign out</button></form>
-        </div>
-      </div>
+          <span><strong>{{ user.username }}</strong><small>Account settings</small></span>
+          <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+        </summary>
+        {% include "parts/theme.html" with account_menu=True %}
+        <form action="{% url 'logout' %}" method="post">{% csrf_token %}<button>Sign out</button></form>
+      </details>
     </div>
   </aside>
   <div class="workspace">

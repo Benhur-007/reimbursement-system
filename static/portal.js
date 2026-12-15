@@ -34,7 +34,17 @@ document.addEventListener("DOMContentLoaded", () => {
   if (toggle) {
     const navigation = document.getElementById("navigation");
     const phone = matchMedia("(max-width: 880px)");
+    const account = navigation.querySelector(".preferences");
+    account.addEventListener("toggle", () => {
+      if (account.open) account.scrollIntoView({block: "nearest"});
+    });
+    for (const event of ["click", "focusin"]) {
+      document.addEventListener(event, e => {
+        if (!account.contains(e.target)) account.open = false;
+      });
+    }
     function expand(open) {
+      if (!open) account.open = false;
       navigation.hidden = !open;
       toggle.setAttribute("aria-expanded", String(open));
     }
@@ -44,7 +54,11 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     toggle.addEventListener("click", () => expand(navigation.hidden));
     toggle.closest("aside").addEventListener("keydown", event => {
-      if (event.key === "Escape" && phone.matches) {
+      if (event.key !== "Escape") return;
+      if (account.open) {
+        account.open = false;
+        account.querySelector("summary").focus();
+      } else if (phone.matches) {
         expand(false);
         toggle.focus();
       }
@@ -126,7 +140,9 @@ document.addEventListener("DOMContentLoaded", () => {
           || !row.querySelector("th").textContent.toLowerCase().includes(term);
         if (!row.hidden) count++;
       });
-      document.getElementById("matches").textContent = count + (count === 1 ? " result" : " results");
+      const matches = document.getElementById("matches");
+      matches.textContent = selected || term ? count + " of " + rows.length + " shown" : "";
+      all.textContent = selected ? selected.dataset.status + " ×" : "";
       empty.hidden = count !== 0;
     }
     function choose(active) {

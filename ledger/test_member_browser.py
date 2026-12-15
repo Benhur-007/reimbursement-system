@@ -104,8 +104,17 @@ class MemberJourney(LiveServerTestCase):
             page.get_by_text("All reimbursements", exact=False).click()
             page.get_by_text("$286.08").wait_for()
             inspect_layout(self, page, "overview")
+            self.assertEqual(
+                page.locator(".legend button").evaluate_all(
+                    "els => els.map(el => getComputedStyle(el, '::before').backgroundColor)"
+                ),
+                page.locator(".segment").evaluate_all(
+                    "els => els.map(el => getComputedStyle(el).stroke)"
+                ),
+            )
             page.locator("#returned").press("Enter")
             self.assertEqual(page.locator("tbody:visible").count(), 1)
+            self.assertEqual(page.inner_text("#matches"), "1 of 3 shown")
             self.assertIn("$32.00", page.locator("#returned").inner_text())
             self.assertIn("$254.08", page.locator(".legend").inner_text())
             self.assertEqual(page.locator(".ring .muted").count(), 1)

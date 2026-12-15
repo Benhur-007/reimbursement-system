@@ -16,6 +16,8 @@ def inspect_layout(case, page, name, *, open_menu=False):
             case.assertTrue(page.locator("#navigation").is_visible())
             page.locator("nav [aria-current]").press("Tab")
             case.assertTrue(page.locator("nav a:focus-visible").count())
+            page.locator(".preferences summary").press("Enter")
+            case.assertTrue(page.locator(".preferences[open] #theme").is_visible())
         for scale in (100, 125, 150, 200):
             page.evaluate("n => document.documentElement.style.fontSize = n+'%'", scale)
             clipped = page.evaluate("""() => [...document.querySelectorAll(
@@ -43,8 +45,11 @@ def inspect_layout(case, page, name, *, open_menu=False):
                     )
                 page.emulate_media(color_scheme="light")
                 page.set_viewport_size({"width": width, "height": 850})
-        if open_menu and width <= 880:
+        if open_menu:
             page.keyboard.press("Escape")
-            case.assertTrue(page.locator("#menu:focus").count())
+            case.assertTrue(page.locator(".preferences summary:focus").count())
+            if width <= 880:
+                page.keyboard.press("Escape")
+                case.assertTrue(page.locator("#menu:focus").count())
     page.evaluate("document.documentElement.style.fontSize = ''")
     page.set_viewport_size(original)

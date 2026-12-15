@@ -342,7 +342,7 @@ class MemberPageTests(MemberCase):
         self.assertContains(page, "Art supplies", status_code=400)
         with patch("ledger.storage.os.fsync", side_effect=OSError("disk full")):
             page = self.client.post(self.url, dict(self.fields, images=picture()))
-        self.assertContains(page, "Save unconfirmed", status_code=503)
+        self.assertContains(page, "We couldn’t confirm the save", status_code=503)
         self.assertNotContains(page, "disk full", status_code=503)
         self.assertEqual(page.context["ticket"], self.fields["ticket"])
         self.assertFalse(Request.objects.exists())

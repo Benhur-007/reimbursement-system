@@ -25,22 +25,28 @@ logger = logging.getLogger(__name__)
 def sanitize(upload):
     name = upload.name
     if not name or Path(name).name != name or "\\" in name or any(ord(c) < 32 for c in name):
-        raise ValidationError("Invalid image name.")
+        raise ValidationError(
+            "Rename the image using plain letters and numbers, then try again."
+        )
     raw = upload.read(FILE_LIMIT + 1)
     if not raw or len(raw) != upload.size or len(raw) > FILE_LIMIT:
-        raise ValidationError("Invalid receipt size.")
+        raise ValidationError("Choose a complete, nonempty image up to 5 MB.")
     try:
         with Image.open(BytesIO(raw), formats=list(FORMATS)) as probe:
             kind = probe.format
             mime, suffixes = FORMATS[kind]
             if upload.content_type != mime or Path(name).suffix.lower() not in suffixes:
-                raise ValidationError("Image type and filename must agree.")
+                raise ValidationError(
+                    "Save the image as a JPEG or PNG with the matching file extension."
+                )
             if (
                 max(probe.size) > 8192
                 or probe.width * probe.height > 16_000_000
                 or getattr(probe, "is_animated", False)
             ):
-                raise ValidationError("Choose a smaller, single-frame image.")
+                raise ValidationError(
+                    "Choose a still image up to 16 megapixels and 8,192 pixels per side."
+                )
             probe.verify()
         with Image.open(BytesIO(raw), formats=[kind]) as source:
             source.load()
@@ -57,7 +63,9 @@ def sanitize(upload):
             output = BytesIO()
             pixels.save(output, format=kind, quality=95)
             if output.tell() > FILE_LIMIT:
-                raise ValidationError("Decoded receipt is too large to store.")
+                raise ValidationError(
+                    "This image exceeds 5 MB after processing. Choose a smaller image."
+                )
             return kind, output.getvalue()
     except (
         Image.DecompressionBombError,
@@ -95,7 +103,9 @@ def evidence_transaction():
             raise ValidationError("Choose 1–5 images, up to 15 MB combined.")
         images = [sanitize(f) for f in uploads]
         if sum(len(data) for _, data in images) > TOTAL_LIMIT:
-            raise ValidationError("Decoded receipts exceed 15 MB.")
+            raise ValidationError(
+                "The images exceed 15 MB after processing. Choose smaller files."
+            )
         ids = []
         with connection.cursor() as cursor:
             for kind, data in images:

@@ -1,5 +1,16 @@
 # Interface and design
 
+## Design and usability standard
+
+Apply this standard to every phase. Deliver the strongest functional and visual result reasonably achievable within the approved scope. Fix obvious usability problems in the same change. Record specific limitations that remain and why.
+
+- Start with the task for each role. Make the next action easy to find. Put the relevant status, amount and reason together. Label previews and keep working controls distinct.
+- Reuse navigation, forms, typography and spacing. Prefer neutral surfaces in light mode and clear contrast in dark mode. Reserve colour and elevation for hierarchy, selection and action. Keep campus art on entry pages. Remove redundant text and decoration.
+- Use short, natural language a student or Finance reviewer can act on. Say what happened, what was saved or shared, and how to recover. Never imply a successful save if the outcome is uncertain.
+- Show units, scope and accurate totals from authoritative records. Pair charts with readable figures. Make filters visible and reversible. Keep unknown amounts distinct from zero.
+- Prevent avoidable mistakes, preserve valid entries and provide a way back. Keep sensitive actions deliberate. Enforce ownership and permissions on the server.
+- Inspect rendered pages with fictional data in both themes, on desktop and mobile, at enlarged text sizes and with keyboard navigation. Verify focus, reduced motion, empty, success, validation and access-denied states. Check adjacent screens after shared changes. Refresh representative captures in the existing gallery.
+
 ## Phase 04A · Product review
 
 [All 26 screens and states in light and dark](docs/phase-04a/README.md) · [Member walkthrough](PHASE04A.md) · [Access rules](ACCESS.md#phase-04a--member-access)
@@ -24,7 +35,7 @@ The visual audit found three competing layouts for entry, member and Finance wor
 
 [SFU Burnaby](https://www.sfu.ca/campuses/burnaby.html), the [Academic Quadrangle reference](https://www.sfu.ca/fs/campus-maps/directory-of-buildings/academic-quadrangle.html) and [SFU brand guidance](https://www.sfu.ca/communicators-toolkit/brand.html) informed an original [courtyard drawing](templates/parts/burnaby.html). The raised wings, repeating windows, concrete supports, reflecting pool and mountain backdrop locate the entry pages. The night palette changes the sky, window light and water. Keeping this to a single replaceable template leaves the working screens independent of any campus. Reimburse is an independent project. No institutional mark, photograph or endorsement is used.
 
-The **Colour theme** selector sits beside the public wordmark and above the signed-in account. On a phone open **Menu**. It offers **Auto**, **Light** and **Dark**. Auto follows the device. A manual choice saves only the appearance locally for this browser and site, including across sign-out. Auto clears it. If storage is blocked, the current page still responds. Without JavaScript the device scheme applies and the navigation and all form submissions work. The optional search, selection feedback and running summary need JavaScript.
+The **Colour theme** selector sits beside the public wordmark. Once signed in, open **Account settings** below the navigation to change the theme or sign out. On a phone open **Menu** first. Escape closes settings and returns focus to the account. A second Escape closes the phone menu. The selector offers **Auto**, **Light** and **Dark**. Auto follows the device. A manual choice saves only the appearance locally for this browser and site, including across sign-out. Auto clears it. If storage is blocked, the current page still responds. Without JavaScript the device scheme applies and the navigation and all form submissions work. The optional search, selection feedback and running summary need JavaScript.
 
 [Shared styles](static/portal.css) use system type, tabular figures, pine, copper and muted rules. Status uses words and shapes. The live summary groups the amount, event and five image slots above the submit actions. A selected file changes the upload area and fills a slot. The count is also available as text. Financial tables stack at 44 rem of available space with labels and totals intact. Field errors have focus and an explanation. Native inputs, the skip link, Escape on mobile and reduced-motion settings remain available. Submitting shows a busy indicator until navigation. Successful writes redirect. There is no artificial loading delay.
 
@@ -34,7 +45,7 @@ The final pass removes repeated breadcrumbs, step numbers and duplicate messages
 
 The sidebar floats above the desktop and becomes a compact menu on phones. A top highlight and a short lower shadow distinguish the selected navigation item from the surrounding surface. Focus has its own outline, so the current page and the next keyboard target are distinguishable. The sign-in form, search and purchase fields have inset edges. Buttons lift one pixel on hover and depress when pressed, with motion disabled under reduced motion.
 
-The wordmark, main heading and lead amount use short text shadows. Body copy, receipt labels and table figures stay crisp. The [shared stylesheet](static/portal.css) gives tables and summaries a single raised surface each. This pass adds no new instructions, widgets or runtime dependencies.
+Typography uses size, spacing and weight without shadows. The light theme uses neutral greys and white, with pine reserved for actions and emphasis. The [shared stylesheet](static/portal.css) gives tables and summaries a single raised surface each. This pass adds no new instructions, widgets or runtime dependencies.
 
 ### Verification and limits
 

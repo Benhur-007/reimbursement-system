@@ -208,6 +208,17 @@ class PortalBrowserTests(LiveServerTestCase):
 
         page = signin(member)
         capture(page, "empty")
+        settings = page.locator(".preferences summary")
+        settings.press("Enter")
+        page.keyboard.press("Tab")
+        self.assertTrue(page.locator("#theme:focus").count())
+        page.locator("#theme").select_option("dark")
+        page.keyboard.press("Escape")
+        self.assertTrue(page.locator(".preferences summary:focus").count())
+        settings.click()
+        page.locator("#theme").select_option("auto")
+        page.locator("h1").click()
+        self.assertFalse(page.locator(".preferences[open]").count())
         for url, status, name in (
             (reverse("queue"), 403, "denied"),
             ("/not-here/", 404, "missing"),
@@ -220,6 +231,14 @@ class PortalBrowserTests(LiveServerTestCase):
         menu = page.get_by_role("button", name="Menu")
         menu.wait_for(state="visible")
         self.assertFalse(page.locator("#navigation").is_visible())
+        menu.press("Enter")
+        settings.press("Enter")
+        self.assertTrue(page.get_by_role("button", name="Sign out").is_visible())
+        page.keyboard.press("Escape")
+        self.assertTrue(page.locator(".preferences summary:focus").count())
+        self.assertTrue(page.locator("#navigation").is_visible())
+        page.keyboard.press("Escape")
+        self.assertTrue(menu.evaluate("el => el === document.activeElement"))
         menu.press("Enter")
         menu.press("Escape")
         self.assertFalse(page.locator("#navigation").is_visible())

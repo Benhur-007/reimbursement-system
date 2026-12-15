@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<p>Reasons are recorded. Omit personal details.</p>
+<p>We record the reason for each change. Leave out personal details.</p>
 {% if problem %}<div role="alert" tabindex="-1">{{ problem }}</div>{% endif %}
 <div class="columns roles">
   <section class="sheet stack">
@@ -13,7 +13,7 @@
   </section>
   <section class="sheet stack">
     <h2>Active grants</h2>
-    <p>Keep at least one permanent administrator.</p>
+    <p>At least one administrator must have access with no expiry date.</p>
     {% for grant in grants %}
       <div class="line">
         <div class="row"><strong>{{ grant.account.username }}</strong><span class="role">{{ grant.get_role_display }}</span></div>
@@ -33,7 +33,7 @@
 </div>
 <details class="sheet">
   <summary>Active accounts ({{ accounts|length }})</summary>
-  <p>Every account has member access. The local operator creates accounts.</p>
+  <p>Every account includes member access.</p>
   {% for account in accounts %}<div class="line row"><strong>{{ account.username }}</strong> {{ account.get_full_name }}</div>{% endfor %}
 </details>
 {% endblock %}

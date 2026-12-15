@@ -3,7 +3,7 @@
 <div class="spread">
   <section class="stack sheet">
     <h2>Private uploads</h2>
-    <p>Only you can see these until submission.</p>
+    <p>Only you can see these images. Finance can see them once you submit a purchase with them.</p>
     {% for file in staged %}
       <div class="line row">
         <strong>Private upload {{ forloop.counter }} · {{ file.image_format }}</strong>
@@ -23,8 +23,8 @@
   </section>
 </div>
 <section class="stack sheet">
-  <h2>Submitted evidence</h2>
-  {% if finance %}<p>Includes submitted images you can read with Finance access.</p>{% endif %}
+  <h2>Submitted receipts</h2>
+  {% if finance %}<p>Your Finance role also lets you view receipts submitted by other members.</p>{% endif %}
   {% regroup linked by revision as versions %}
   {% for version in versions %}
     <div class="line row">

@@ -50,6 +50,7 @@ class AccessBrowserTests(LiveServerTestCase):
                 with page.expect_download() as result:
                     link.click()
                 self.assertEqual(result.value.suggested_filename, "receipt.png")
+                page.locator(".preferences summary").click()
                 page.get_by_role("button", name="Sign out").click()
                 page.wait_for_url("**/login/")
                 sign_in(admin, "fictional-browser-admin")

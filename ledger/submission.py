@@ -97,18 +97,18 @@ def submit(user, previous, key, data, selected, uploads):
             total = sum(len(read_verified(f)) for f in receipts)
         except OSError as exc:
             raise ValidationError(
-                "An image cannot be verified. Replace it before submitting."
+                "We couldn’t verify one of the images. Replace it before submitting."
             ) from exc
         if uploads:
             if total + sum(f.size for f in uploads) > TOTAL_LIMIT:
-                raise ValidationError("Keep the combined images within 15 MB.")
+                raise ValidationError("Choose images that total 15 MB or less.")
             new_ids = store(user, uploads)
             total += sum(
                 len(read_verified(f)) for f in available(user, None).filter(pk__in=new_ids)
             )
             ids.extend(new_ids)
         if total > TOTAL_LIMIT:
-            raise ValidationError("Keep the combined images within 15 MB.")
+            raise ValidationError("Choose images that total 15 MB or less.")
         cursor.execute(
             """SELECT public.submit_purchase(%s,%s,%s,%s,%s,%s,%s,%s,%s::bigint[])""",
             [

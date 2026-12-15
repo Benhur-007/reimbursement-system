@@ -158,7 +158,7 @@ def conflict(request):
         "error.html",
         {
             "heading": "Check the latest request",
-            "guidance": "This form is no longer current. Open your overview to check what was saved. Only returned purchases can be corrected.",
+            "guidance": "This form is out of date. Check your overview for the latest version. You can only edit returned purchases.",
         },
         status=409,
     )
@@ -238,7 +238,8 @@ def purchase(request, pk=None):
             except OSError, DatabaseError:
                 status = 503
                 form.add_error(
-                    None, "Save unconfirmed. Check your overview before retrying this form."
+                    None,
+                    "We couldn’t confirm the save. Check your overview before trying again.",
                 )
             else:
                 return confirmation(
