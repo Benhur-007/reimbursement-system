@@ -4,9 +4,9 @@ An independent learning and portfolio project inspired by Ascend SFU. All users,
 
 The planned app lets members submit purchases and track reimbursements. Finance verifies evidence, the Finance VP makes decisions, and staff record external payments. Requested, approved and paid amounts remain separate so every difference can be explained. The app never transfers money.
 
-**Milestone 0C closed.** The 2A review branch adds the PostgreSQL schema and integrity checks. The only live page is the Django connection check. Reimbursement actions remain planned.
+**Milestones 0C and 2A closed.** The 2B review branch adds local accounts, audited role administration and private receipt staging. The reimbursement workflow remains disabled.
 
-On first use of this branch, follow [database setup and recovery](DATABASE.md#local-setup-and-interruption-recovery) before normal startup. This includes existing 0C checkouts.
+On first use, follow [2B setup and provisioning](ACCESS.md#set-up-on-the-configured-mac) to sync the image decoder, migrate the database and create fictional accounts. For earlier checkouts, also see [database setup and recovery](DATABASE.md#local-setup-and-interruption-recovery).
 
 ## Run on the configured Mac
 
@@ -15,10 +15,11 @@ scripts/postgres start
 .venv/bin/python manage.py runserver 127.0.0.1:8000
 ```
 
-Open [the local status page](http://127.0.0.1:8000/). Run `scripts/check` in a second terminal from this folder to verify the app, database grants and disposable PostgreSQL tests.
+Open [the local status page](http://127.0.0.1:8000/) or [sign in](http://127.0.0.1:8000/login/). Run `scripts/check` in a second terminal from this folder to verify the app, database grants and disposable PostgreSQL tests.
 
 ## Project guide
 
+- [2B permissions, evidence and verification](ACCESS.md)
 - [Database decisions, verification and read-only inspection](DATABASE.md)
 - [Foundation setup and verification](Milestone%200C.3%20-%20Foundation.md)
 - [Cumulative learning log](LEARNING.md)

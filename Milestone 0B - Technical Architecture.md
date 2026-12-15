@@ -85,3 +85,11 @@ On each pull request run [Ruff](https://docs.astral.sh/ruff/), [Django tests](ht
 Have a peer independently check the rules and results when available. For solo work, use a fresh Codex review, identify it as AI review and personally reproduce the riskiest case. Resolve findings, add regression tests, rerun checks and update the diagrams before merging. Verify backup restoration and [deployment settings](https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/) before any optional live demo.
 
 **0C.3 update.** See the [verified local foundation](Milestone%200C.3%20-%20Foundation.md) for installed versions and current scope. Budget release, final zero-payment handling and upload limits remain working assumptions.
+
+## 2B implementation boundary
+
+See [local identity and evidence](ACCESS.md) for the implemented permissions, limits and verification. The web login can stage new references, record access and use a restricted role-change function. Existing financial and evidence records remain protected against web edits. Future submission must atomically bind the authenticated member's staged evidence to the correct request and revision. Recheck the count and total size across all selected stages then. Updates, reviews, approvals and payments remain disabled pending authorization, serialization and balance checks.
+
+**2B image preservation.** Keep decoded 16-bit grayscale PNG samples at their original depth. Reject a 16-bit grayscale transparency key until supported. Continue stripping metadata, validating decoded dimensions and verifying stored bytes on delivery.
+
+**2B authentication corrections.** Throttling uses the login form's username conversion before case folding. A process-local lock covers admission, expiry and success accounting, leaving verification outside the lock. Separate five-minute limits apply to names and addresses. Multiple worker processes would require coordinated state before deployment. A verified outdated password uses a second restricted database identity for one conditional update via [a security definer function](https://www.postgresql.org/docs/17/sql-createfunction.html). See [setup and upgrade checks](ACCESS.md). No direct account permissions were added.

@@ -152,8 +152,27 @@ class Revision(models.Model):
 class ReceiptFile(models.Model):
     """Private object reference. Reuse within a purchase without copying the file."""
 
-    request = models.ForeignKey(Request, models.PROTECT)
+    request = models.ForeignKey(Request, models.PROTECT, null=True, blank=True)
+    staged_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, models.PROTECT, null=True, blank=True
+    )
+    digest = models.CharField(max_length=64, blank=True)
+    image_format = models.CharField(max_length=4, blank=True)
     storage_key = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(request__isnull=False, staged_by=None)
+                | Q(
+                    request=None,
+                    staged_by__isnull=False,
+                    digest__regex="^[0-9a-f]{64}$",
+                    image_format__in=["JPEG", "PNG"],
+                ),
+                name="receipt_request_or_private_stage",
+            )
+        ]
 
 
 class ReceiptImage(models.Model):
@@ -210,13 +229,15 @@ class AccessLog(models.Model):
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, models.PROTECT)
     occurred_at = models.DateTimeField(default=timezone.now)
     allowed = models.BooleanField()
+    receipt = models.ForeignKey(ReceiptFile, models.PROTECT, null=True, blank=True)
     request = models.ForeignKey(Request, models.PROTECT, null=True, blank=True)
 
     class Meta:
         constraints = [
             models.CheckConstraint(
                 condition=Q(allowed=True, request__isnull=False)
-                | Q(allowed=False, request__isnull=True),
+                | Q(allowed=True, receipt__isnull=False)
+                | Q(allowed=False, request__isnull=True, receipt__isnull=True),
                 name="no_denied_request_id",
             ),
         ]

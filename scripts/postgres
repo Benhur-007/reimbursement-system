@@ -14,7 +14,7 @@ fail() { echo "$*" >&2; exit 1; }
 ensure_key() {
     local path="$keys/$1"
     if [[ ! -e "$path" ]]; then
-        if [[ -e "$cluster" && "$1" != reader ]]; then
+        if [[ -e "$cluster" && "$1" != reader && "$1" != rehash ]]; then
             fail "Missing $1 key for existing cluster. Restore matching keys. See DATABASE.md."
         fi
         openssl rand -hex 40 > "$path.new"
@@ -58,12 +58,15 @@ CONF
         fi
         start
         export PGPASSWORD="$(cat "$keys/admin")"
-        if [[ ! -e "$keys/reader" ]]; then
-            exists="$("$bin/psql" -X -h "$socket" -p 5432 -U local_admin -d postgres \
-                -Atc "SELECT count(*) FROM pg_roles WHERE rolname = 'foundation_reader'")"
-            [[ "$exists" == 0 ]] || fail "Restore the missing reader key. See DATABASE.md."
-        fi
-        ensure_key reader
+        for key in reader rehash; do
+            if [[ ! -e "$keys/$key" ]]; then
+                exists="$("$bin/psql" -X -h "$socket" -p 5432 -U local_admin -d postgres \
+                    -Atc "SELECT count(*) FROM pg_roles WHERE rolname = 'foundation_$key'")"
+                [[ "$exists" == 0 ]] || fail "Restore the missing $key key. See DATABASE.md."
+            fi
+            ensure_key "$key"
+        done
+        export REHASH_PASSWORD="$(cat "$keys/rehash")"
         export READER_PASSWORD="$(cat "$keys/reader")"
         export OWNER_PASSWORD="$(cat "$keys/owner")"
         export APP_PASSWORD="$(cat "$keys/app")"
@@ -73,12 +76,14 @@ CONF
 \getenv app_password APP_PASSWORD
 \getenv test_password TEST_PASSWORD
 \getenv reader_password READER_PASSWORD
+\getenv rehash_password REHASH_PASSWORD
 SELECT format('CREATE ROLE %I LOGIN %s PASSWORD %L', name, options, pass)
 FROM (VALUES
     ('foundation_owner', '', :'owner_password'),
     ('foundation_app', '', :'app_password'),
     ('foundation_tester', 'CREATEDB', :'test_password'),
-    ('foundation_reader', '', :'reader_password')
+    ('foundation_reader', '', :'reader_password'),
+    ('foundation_rehash', '', :'rehash_password')
 ) roles(name, options, pass)
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = name) \gexec
 ALTER ROLE foundation_reader SET default_transaction_read_only = on;
@@ -86,7 +91,7 @@ SELECT 'CREATE DATABASE foundation_dev OWNER foundation_owner ALLOW_CONNECTIONS 
 WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = 'foundation_dev') \gexec
 BEGIN;
 REVOKE ALL ON DATABASE foundation_dev FROM PUBLIC;
-GRANT CONNECT ON DATABASE foundation_dev TO foundation_app, foundation_reader;
+GRANT CONNECT ON DATABASE foundation_dev TO foundation_app, foundation_reader, foundation_rehash;
 ALTER DATABASE foundation_dev ALLOW_CONNECTIONS true;
 COMMIT;
 \connect foundation_dev

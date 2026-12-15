@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Manage roles</h1>
+<p>Grant access only to authorized accounts. Keep reasons free of personal details.</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button>Grant role</button></form>
+<h2>Active grants</h2>
+{% for grant in grants %}
+<section>
+<strong>{{ grant.account.username }} · {{ grant.get_role_display }}</strong>
+<p>Expires {{ grant.expires_at|default:"never" }}</p>
+<form method="post" class="actions">{% csrf_token %}
+<input type="hidden" name="revoke_id" value="{{ grant.pk }}">
+<label>Reason <input name="reason" maxlength="240" required></label><button>Revoke</button>
+</form>
+</section>
+{% endfor %}
+{% endblock %}

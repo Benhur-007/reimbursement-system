@@ -12,7 +12,7 @@ Branch `codex/2a-database` starts at b416313. [Foundation review and closure](Mi
 
 ## Resume · 14 December 2026
 
-**Checkpoint for independent review.** 0C is closed. 2A has 17 new business tables, nine new migrations including the account constraint, and [editable ERDs](Milestone%200B%20-%20Diagrams.md). No known unfinished schema edits. Keep the branch separate until reviewed. Check `git status -sb`, `git log -7 --oneline`, `scripts/postgres status` and `.venv/bin/python manage.py showmigrations` before continuing. Inspect local changes before repeating steps. Do not run the original 0C bootstrap on the upgraded database.
+**Historical 2A checkpoint.** 0C is closed. 2A has 17 new business tables, nine new migrations including the account constraint, and [editable ERDs](Milestone%200B%20-%20Diagrams.md). No known unfinished schema edits. Check `git status -sb`, `git log -7 --oneline`, `scripts/postgres status` and `.venv/bin/python manage.py showmigrations` before continuing. Inspect local changes before repeating steps. Do not run the original 0C bootstrap on the upgraded database.
 
 - **Verified on the configured Mac.** Ruff, Django configuration and migration checks, 35 tests including desktop and mobile Chrome, plus `scripts/check-bootstrap` passed. All 25 migrations applied. The ERDs match the 17 ledger tables and 30 single-column foreign keys. Two additional composite keys enforce matching terms and owners on existing links. Mermaid rendering was not checked in a GUI.
 - **Database verification.** Fresh setup, repeat initialization with sentinel data, missing-key refusal, application and reader permissions, and migration reversal to ledger 0002 and reapplication on empty disposable tables passed. Separate connections racing the same approval, grouping and settlement produced one winner each. The two financial examples reconciled. Direct SQL confirmed that 12,400 cents rolled back with both allocations still unknown, then 12,500 committed against 13,000 approved. The reader queries ran successfully. No development users, requests or test database remained.
@@ -88,4 +88,17 @@ Independent QA passed all 32 tests at d4081ed. The additional tests reproduced s
 
 For an already configured 2A checkout run `scripts/postgres start`, `.venv/bin/python manage.py migrate`, `scripts/check` and `scripts/check-bootstrap`. Both scripts passed, including fresh setup, injected legacy grants, upgrade, restart, concurrent writes and financial reconciliation. The manual 12,400-cent mismatch and 12,500-cent settlement were rechecked on disposable PostgreSQL.
 
-**Resume at targeted independent verification.** Keep PR #2 unmerged. Before enabling workflows, enforce application-level authorization, serialize corrections against approvals, lock shared budgets and funds across purchases and revalidate current balances before committing. These remain outstanding.
+**Outstanding after 2A verification.** Before enabling workflows, enforce application-level authorization, serialize corrections against approvals, lock shared budgets and funds across purchases and revalidate current balances before committing. These remain outstanding.
+
+**2A closed.** Independent verification approved all three corrections at 9ab0c4c. Project HQ approved the merge. See [2B status and changes](ACCESS.md) for the current permissions and verification boundary. The earlier review instructions above describe the pre-merge checkpoint.
+
+
+## 2B database changes
+
+Migrations 0009 and 0010 add the restricted role function, last-login permission, receipt staging metadata and access-log link. 27 migrations now apply. Both the upgrade and a fresh cluster passed the app and reader checks. Refer to the [2B guide](ACCESS.md) for setup. The 2A permission descriptions above apply to the historical schema.
+
+The app can insert only storage key, uploader ID, format and digest on receipt files. It cannot set request_id or edit or delete evidence. The existing image-link trigger requires a matching request, which excludes unattached stages. The reader cannot inspect receipt files or access logs. Future attachment must take place in a separately authorized transaction. Do not reverse 0010 over populated staging records or discard evidence to force a downgrade. Keep backups of the database and private files together.
+
+### 2B QA follow-up · ledger 0011
+
+Run `scripts/postgres init` once before migrating from the original PR #3 head. It creates the separate foundation_rehash credential in the project cluster. Migration 0011 grants only that role execution of the password upgrade function. It adds no tables. The normal application and inspection roles retain their account restrictions. A rollback drops the function and leaves the isolated login without table access. See [access setup and limitations](ACCESS.md). All financial safeguards remain required.

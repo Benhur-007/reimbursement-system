@@ -62,3 +62,19 @@ FROM examples;
 ```
 
 5. **Explain a retry.** Read the unique constraints on submission keys and unreleased group items in [the models](ledger/models.py). Compare those with [the deferred SQL checks](ledger/migrations/0005_financial_constraints.py). Which checks can look at one row, and which must wait for the whole transaction?
+
+## 2B · Exercises for later
+
+No personal exercise recorded. Use the [fictional setup](ACCESS.md#set-up-on-the-configured-mac) and private browser windows.
+
+1. Sign in as a member. Try opening `/roles/` directly. Compare the response to the missing menu link. Locate the second check inside the PostgreSQL function in [0009](ledger/migrations/0009_account_access.py).
+2. In a separate session, grant the member Finance access with a short expiry. Compare a role with an expiry to one that was revoked. Why does the last permanent administrator need a permanent replacement?
+3. Stage a tiny fictional PNG as a member. Open the download path as a different administrator. Predict what changes if that administrator also receives Finance access. Explain why a staged image and submitted evidence differ.
+4. Run `.venv/bin/python manage.py test ledger.test_evidence`. Follow the failed second write and failed commit tests. Explain why deleting every file in the directory would destroy prior evidence.
+5. Read the [role race test](accounts/test_access.py). Predict what would happen if each administrator checked the other grant before either committed. Find the lock that serializes those checks.
+
+## 2B QA · Exercises for later
+
+1. Read [the grayscale round trip](ledger/test_evidence.py). Why would checking image dimensions and a digest alone miss a receipt whose text had turned white?
+2. Compare `fern` and `ｆｅｒｎ` in [the login tests](accounts/test_login.py). Sketch the counters if an earlier success finishes after four later attempts, then after a new window starts.
+3. Follow [the restricted login test](accounts/test_rehash.py). Explain why both password verification and a comparison with the stored hash are needed. Which role can update the login timestamp, and which can execute the upgrade function?
