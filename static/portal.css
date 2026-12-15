@@ -74,9 +74,10 @@ button:hover,.button:hover { background: var(--pine) }
 .welcome footer,.status { padding-top: 1.3rem; margin-top: .8rem; border-top: 1px solid var(--line); font-size: .85rem }
 @media(max-width: 760px) {
   .welcome { display: block }
-  .cover { padding: 1.5rem 7.5%; height: 13rem }
+  .cover { padding: 1.25rem 7.5%; height: clamp(15rem, 68vw, 20rem) }
   .strap { display: none }
-  .coast { width: 118%; height: 9rem; margin: auto -9% -1.5rem }
+  .cover .brand { z-index: 1 }
+  .coast { position: absolute; top: 2rem; left: 0; width: 100%; height: auto; margin: 0 }
   .welcome main { padding: 2rem 0 }
 }
 
@@ -188,6 +189,8 @@ dd { text-align: left }
 @media(min-width: 881px) {
   .shell { background: linear-gradient(to right,var(--pine) 16rem, var(--paper) 16rem) }
   aside { position: sticky; top: 0; height: 100svh; overflow: auto }
+}
+@media(min-width: 1051px) {
   .evidence { position: sticky; top: 1rem }
 }
 .paired { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem }

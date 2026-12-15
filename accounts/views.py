@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied
+from django.db import DatabaseError
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -87,6 +88,16 @@ def manage_roles(request):
         if form.is_valid():
             try:
                 change_role(request.user, **form.cleaned_data)
+            except DatabaseError:
+                return render(
+                    request,
+                    "error.html",
+                    {
+                        "heading": "Could not confirm the change",
+                        "guidance": "Check active grants before trying again.",
+                    },
+                    status=503,
+                )
             except PermissionDenied:
                 if Role.ADMIN not in roles(request.user):
                     raise
