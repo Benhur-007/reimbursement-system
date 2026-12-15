@@ -43,12 +43,15 @@ def sanitize(upload):
             probe.verify()
         with Image.open(BytesIO(raw), formats=[kind]) as source:
             source.load()
-            mode = (
-                "RGBA"
-                if kind == "PNG" and ("A" in source.getbands() or "transparency" in source.info)
-                else "RGB"
-            )
-            pixels = ImageOps.exif_transpose(source).convert(mode)
+            pixels = ImageOps.exif_transpose(source)
+            # Pillow clips integer grayscale above 255 during RGB conversion.
+            # PNG can store these samples directly. Do not discard a transparency key.
+            if kind == "PNG" and pixels.mode == "I;16":
+                if "transparency" in pixels.info:
+                    raise ValidationError("Use a 16-bit grayscale PNG without transparency.")
+            else:
+                alpha = "A" in pixels.getbands() or "transparency" in pixels.info
+                pixels = pixels.convert("RGBA" if kind == "PNG" and alpha else "RGB")
             pixels.info.clear()
             output = BytesIO()
             pixels.save(output, format=kind, quality=95)

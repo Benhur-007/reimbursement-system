@@ -215,3 +215,22 @@ class EvidenceTests(PurchaseCase):
             )
         with self.assertRaises(ValidationError):
             sanitize(picture(size=(4001, 4000)))
+
+    def test_high_depth_grayscale_round_trip_keeps_contrast(self):
+        scan = Image.new("I;16", (4, 1))
+        shades = [512, 4096, 32000, 65000]
+        for x, shade in enumerate(shades):
+            scan.putpixel((x, 0), shade)
+        metadata = PngImagePlugin.PngInfo()
+        metadata.add_text("Comment", "private test annotation")
+        data = BytesIO()
+        scan.save(data, "PNG", pnginfo=metadata)
+        upload = SimpleUploadedFile("scan.png", data.getvalue(), content_type="image/png")
+        self.assertEqual(self.upload(upload).status_code, 302)
+        receipt = ReceiptFile.objects.get()
+        response = self.client.get(f"/receipts/{receipt.pk}/")
+        self.assertEqual(response.status_code, 200)
+        with Image.open(BytesIO(response.content)) as stored:
+            self.assertEqual([stored.getpixel((x, 0)) for x in range(4)], shades)
+            self.assertNotIn("Comment", stored.info)
+        self.assertNotIn(b"private test annotation", response.content)

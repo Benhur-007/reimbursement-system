@@ -89,3 +89,5 @@ Have a peer independently check the rules and results when available. For solo w
 ## 2B implementation boundary
 
 See [local identity and evidence](ACCESS.md) for the implemented permissions, limits and verification. The web login can stage new references, record access and use a restricted role-change function. Existing financial and evidence records remain protected against web edits. Future submission must atomically bind the authenticated member's staged evidence to the correct request and revision. Recheck the count and total size across all selected stages then. Updates, reviews, approvals and payments remain disabled pending authorization, serialization and balance checks.
+
+**2B image preservation.** Keep decoded 16-bit grayscale PNG samples at their original depth. Reject a 16-bit grayscale transparency key until supported. Continue stripping metadata, validating decoded dimensions and verifying stored bytes on delivery.
