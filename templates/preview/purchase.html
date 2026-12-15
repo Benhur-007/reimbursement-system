@@ -1,0 +1,21 @@
+{% extends "preview/base.html" %}
+{% block content %}
+<p>Each purchase gets its own reference. Multiple images can support a single purchase.</p>
+<div class="columns">
+  <section class="panel stack">
+    <h2>1 · Purchase details</h2>
+    <label>Event<select disabled><option>Winter workshop</option></select></label>
+    <label>Purpose<input disabled value="Name tags for new members"></label>
+    <label>Requested amount (CAD)<input disabled value="32.00"></label>
+    <label>Contact email<input disabled value="fern@example.test"></label>
+  </section>
+  <section class="panel stack">
+    <h2>2 · Receipt images</h2>
+    <div class="upload"><strong>Choose 1–5 images</strong><p>Include the whole receipt, date, merchant and total.</p></div>
+    <h3>3 · Check before submitting</h3>
+    <p>Confirm the amount and images for this purchase. Only the event and contact carry over to another purchase.</p>
+    <p class="help">Private storage is available now. Attaching images and submitting purchases are planned.</p>
+  </section>
+</div>
+<a href="{% url 'tracking' %}">Preview request tracking →</a>
+{% endblock %}

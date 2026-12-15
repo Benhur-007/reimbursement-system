@@ -1,0 +1,22 @@
+{% extends "preview/base.html" %}
+{% block content %}
+<section class="panel stack">
+  <div class="row"><h2>Workshop supplies · R-102</h2><span class="tag">Paid at reduced amount</span></div>
+  <p>Winter workshop · Revision 1 · Updated Dec 8, 2026</p>
+  <dl class="amounts">
+    <div><dt>Requested</dt><dd>$100.00</dd></div>
+    <div><dt>Approved</dt><dd>$90.00</dd></div>
+    <div><dt>Reimbursed</dt><dd>$85.00</dd></div>
+  </dl>
+  <ol class="timeline">
+    <li><strong>Submitted · Nov 24</strong><p>Finance checked both receipt images.</p></li>
+    <li><strong>VP approved · Nov 27</strong><p>The VP excluded $10.00 for personal items.</p></li>
+    <li><strong>Cheque handed over · Dec 8</strong><p>The external payer excluded a $5.00 delivery fee. Payment is final. No action needed.</p></li>
+  </ol>
+</section>
+<section class="panel stack">
+  <div class="row"><h2>Name tags · R-104</h2><span class="tag warning">Needs correction</span></div>
+  <p>Dec 9 · The total is cut off. Replace the image with one that shows the full receipt.</p>
+  <a href="{% url 'correction' %}">Preview correction →</a>
+</section>
+{% endblock %}

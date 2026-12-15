@@ -27,5 +27,10 @@
 <section class="panel stack">
   <h2>Request status</h2>
   <p>Submissions and live tracking are not available yet. Storing a receipt does not send it to Finance.</p>
+  <div class="preview-links">
+    <a href="{% url 'purchase' %}">Preview purchase form →</a>
+    <a href="{% url 'tracking' %}">Preview payment progress →</a>
+    <a href="{% url 'correction' %}">Preview a correction →</a>
+  </div>
 </section>
 {% endblock %}

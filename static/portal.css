@@ -74,14 +74,14 @@ button:hover,.button:hover { background: var(--pine) }
 .welcome footer,.status { padding-top: 1.3rem; margin-top: .8rem; border-top: 1px solid var(--line); font-size: .85rem }
 @media(max-width: 760px) {
   .welcome { display: block }
-  .cover { padding: 1.5rem 7.5%; height: 11rem }
+  .cover { padding: 1.5rem 7.5%; height: 13rem }
   .strap { display: none }
-  .coast { width: 118%; height: 7rem; margin: auto -9% -1.5rem }
+  .coast { width: 118%; height: 9rem; margin: auto -9% -1.5rem }
   .welcome main { padding: 2rem 0 }
 }
 
 /* Signed-in workspace */
-[hidden],#selection:empty { display: none }
+[hidden],#navigation[hidden],#selection:empty { display: none }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
 .shell { display: grid; grid-template-columns: 16rem minmax(0,1fr); min-height: 100svh }
 aside { background: var(--pine); padding: 1.7rem 1.1rem; display: flex; flex-direction: column; color: white }
@@ -147,4 +147,51 @@ details form { margin: .75rem 0 }
 @media(max-width: 600px) {
   .feature svg { display: none }
   .upload { padding: 1rem }
+}
+
+/* Read-only examples */
+.preview-links { display: flex; flex-wrap: wrap; gap: 1rem 2rem; border-top: 1px solid var(--line); padding-top: 1.2rem; font-size: .93rem }
+.banner { background: #fff2dc; border-left: 4px solid #d29443; color: #70410b; padding: .85rem 1.25rem; border-radius: .4rem; font-size: .92rem }
+.banner strong { margin-right: .7rem }
+textarea { width: 100%; margin-top: .35rem; font: inherit; min-height: 5rem; padding: .7rem; border-radius: .5rem }
+:disabled { color: #405658; background: var(--paper); opacity: 1; border: 1px solid var(--line); font-weight: 400 }
+.amounts { display: grid; grid-template-columns: repeat(3,1fr); padding: 1.4rem; background: var(--paper); border-radius: .6rem; gap: 1rem }
+dt { font-size: .9rem; color: var(--muted) }
+dd { font-size: 1.6rem; font-weight: 600; letter-spacing: -.03em }
+.timeline { list-style: none; margin: .5rem 0; padding: 0 0 0 .5rem }
+.timeline li { position: relative; padding: 0 0 1.35rem 1.65rem; border-left: 2px solid #a8d4c3 }
+.timeline li:last-child { border-color: transparent; padding-bottom: 0 }
+.timeline li::before { position: absolute; content: ""; left: -7px; top: 5px; background: var(--accent); border-radius: 50%; width: 12px; height: 12px }
+.slip { background: #faf8ed; padding: 2rem; font: .95rem/1.85 ui-monospace,monospace }
+table { width: 100%; border-collapse: collapse; text-align: left; font-size: .935rem }
+td,th { padding: 1.1rem .9rem; border-bottom: 1px solid var(--line) }
+thead { background: var(--paper); font-size: .84rem; color: var(--muted) }
+tfoot { background: var(--mint); font-weight: 650 }
+.money,dd { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+dd { text-align: left }
+@media(max-width: 1080px) {
+  td,th { padding: 1rem .55rem }
+}
+@media(max-width: 990px) and (min-width: 881px), (max-width: 740px) {
+  table,tbody,tr,th,td,tfoot { display: block }
+  thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden }
+  tr { padding: .8rem 0; border-top: 1px solid var(--line) }
+  th,td { border: 0; padding: .4rem .25rem }
+  td { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap }
+  td::before { content: attr(data-label); color: var(--muted); font-size: .87rem }
+  tfoot { padding: 0 .7rem }
+  .amounts { grid-template-columns: 1fr; padding: 1rem }
+  .amounts div { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap }
+  dd { font-size: 1.2rem }
+}
+
+@media(min-width: 881px) {
+  .shell { background: linear-gradient(to right,var(--pine) 16rem, var(--paper) 16rem) }
+  aside { position: sticky; top: 0; height: 100svh; overflow: auto }
+  .evidence { position: sticky; top: 1rem }
+}
+.paired { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem }
+@media(max-width: 520px) {
+  .paired { grid-template-columns: minmax(0,1fr) }
+  textarea { height: 7rem }
 }
