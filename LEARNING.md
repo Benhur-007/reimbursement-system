@@ -112,4 +112,4 @@ Use the [gallery](docs/phase-04a/README.md) to match the returned message to its
 
 Select **Needs correction** on the overview. Why do the $32.00 and $254.08 status totals stay visible when only one row matches? Try **Dark**, refresh and then switch to **Auto**. At 200% text size, find the correction from the keyboard and read the requested amount. Explain why checking only the page width could miss digits stacked vertically.
 
-**Navigation exercise.** With a fictional VP account, open Review queue and press Tab from its navigation link. Identify which mark stays with the current page and which moves with keyboard focus. On a phone-sized viewport, repeat inside Menu and press Escape. Confirm focus returns to Menu.
+**Navigation exercise.** With a fictional VP account, open Review queue and press Tab from its navigation link. Identify which mark stays with the current page and which moves with keyboard focus. On a phone-sized viewport, repeat inside Menu and press Escape. Confirm focus returns to Menu. Open Account settings in the phone menu. Predict where focus will go after each of two Escape presses, then try it.

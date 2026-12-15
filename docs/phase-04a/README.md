@@ -44,7 +44,7 @@ All 26 states use fictional records. Chrome captured the actual templates at 136
 
 | Screen | Inspect | Light | Dark |
 |---|---|---|---|
-| Navigation and focus | The raised item marks the current page. The outline follows keyboard focus. The phone menu is expanded. | [Desktop](navigation.png) · [Phone](navigation-mobile.png) | [Desktop](dark/navigation.png) · [Phone](dark/navigation-mobile.png) |
+| Navigation and focus | Open Account settings for theme and sign-out. The raised link marks the current page. | [Desktop](navigation.png) · [Phone](navigation-mobile.png) | [Desktop](dark/navigation.png) · [Phone](dark/navigation-mobile.png) |
 | Review dashboard and queue | Next action per request. Only the VP sees a decision link. | [Desktop](queue.png) · [Phone](queue-mobile.png) | [Desktop](dark/queue.png) · [Phone](dark/queue-mobile.png) |
 | Verify a receipt | Compare image 1 and the $3.00 difference. Separate shared feedback and private notes. | [Desktop](verification.png) · [Phone](verification-mobile.png) | [Desktop](dark/verification.png) · [Phone](dark/verification-mobile.png) |
 | VP decision | Different claimant and verifier. Separate the $2.00 reduction and $3.00 overrun. | [Desktop](decision.png) · [Phone](decision-mobile.png) | [Desktop](dark/decision.png) · [Phone](dark/decision-mobile.png) |
