@@ -1,0 +1,31 @@
+{% load finance %}
+{% for check in revision.reviews %}
+  <section class="stack sheet">
+  {% if check.returned %}
+    <p><strong>Returned by {{ check.reviewer.username }}</strong> · {{ check.reviewed_at|date:"M j, Y" }}<br>{{ check.member_message }}</p>
+  {% else %}
+    <h3>Verified by {{ check.reviewer.username }} · {{ check.reviewed_at|date:"M j, Y" }}</h3>
+    <dl class="facts">
+      <div><dt>Merchant</dt><dd>{{ check.merchant }}</dd></div>
+      <div><dt>Purchased</dt><dd>{{ check.purchased_on|date:"M j, Y" }}</dd></div>
+      <div><dt>Category</dt><dd>{{ check.category.name }}</dd></div>
+      <div><dt>Subtotal</dt><dd>{{ check.subtotal_cents|cad }}</dd></div>
+      <div><dt>Tax</dt><dd>{{ check.tax_cents|cad }}</dd></div>
+      <div><dt>Receipt total</dt><dd>{{ check.verified_cents|cad }}</dd></div>
+    </dl>
+  {% endif %}
+  {% if check.private_note %}<p><strong>Finance only</strong> · {{ check.private_note }}</p>{% endif %}
+  {% if check.decision %}
+    {% with d=check.decision %}
+    <p><strong>VP {{ d.decided_by.username }} · {{ d.get_outcome_display }}</strong> · {{ d.decided_at|date:"M j, Y" }}{% if d.reason %}<br>{{ d.reason }}{% endif %}</p>
+    {% if d.outcome == 'approve' %}
+      <p>Approved {{ d.approvedexpense.approved_cents|cad }} from {{ d.approvedexpense.fund.name }}<br>Available at decision · Event {{ d.event_available_cents|cad }} · Fund {{ d.fund_available_cents|cad }}</p>
+      {% if d.overrun_reason %}<p><strong>Overrun · Finance only</strong><br>{{ d.overrun_reason }}</p>{% endif %}
+    {% endif %}
+    {% endwith %}
+  {% endif %}
+  </section>
+{% endfor %}
+{% for flag in revision.reviewflag_set.all %}
+  <p class="note"><strong>{{ flag.kind }}</strong><br>{{ flag.resolution|default:"Unresolved" }}</p>
+{% endfor %}

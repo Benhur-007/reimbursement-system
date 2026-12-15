@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block heading %}
+<div class="row"><h1>{{ title }}</h1><a href="{% url 'queue' %}">← Review queue</a></div>
+{% endblock %}
+{% block content %}
+<div class="columns review">
+  <section class="stack">
+    <div class="slip evidence">
+      <div class="row"><small>Revision {{ row.number }}</small><small>{{ row.submitted_at|date:"M j, Y" }}</small></div>
+      <h2>{{ row.purpose }}</h2>
+      <div class="row line"><span>Requested</span><strong>${{ row.amount }}</strong></div>
+      <dl class="facts">
+        <div><dt>Claimant</dt><dd>{{ row.owner.username }}</dd></div>
+        <div><dt>Contact</dt><dd>{{ row.contact }}</dd></div>
+        <div><dt>Event</dt><dd>{{ row.event.name }} · {{ row.event.term }}</dd></div>
+      </dl>
+      {% for image in row.images.all %}
+        <div class="line" data-inspect>
+          <div class="row"><button type="button" class="secondary" hidden>View image {{ image.position }}</button>{% include "parts/image-link.html" %}</div>
+          <div aria-live="polite"></div>
+        </div>
+      {% endfor %}
+    </div>
+    {% include "finance/history.html" with revision=row %}
+    {% for prior in older %}
+      <details class="sheet">
+        <summary>Revision {{ prior.number }} · {{ prior.requested_cents|cad }} · {{ prior.submitted_at|date:"M j" }}</summary>
+        <div class="stack">
+          <p>{{ prior.purpose }} · {{ prior.event.name }} · {{ prior.contact }}</p>
+          <div class="actions">{% for image in prior.images.all %}{% include "parts/image-link.html" %}{% endfor %}</div>
+          {% include "finance/history.html" with revision=prior %}
+        </div>
+      </details>
+    {% endfor %}
+  </section>
+  <section class="stack sheet">
+    {% if form %}
+    {% if verify %}
+      <h2>Verify receipts</h2>
+      {% if form.category.field.choices|length == 1 %}<p>A VP must <a href="{% url 'budgets' %}">add a category</a> before verification.</p>{% endif %}
+    {% else %}
+      <div class="row"><h2>VP decision</h2><span>Event available · <strong>{{ event_left }}</strong></span></div>
+    {% endif %}
+    {% if flags %}<div class="note" role="status">{% for flag in flags %}<div>{{ flag }}</div>{% endfor %}</div>{% endif %}
+    <form method="post" class="stack">
+      {% csrf_token %}<input type="hidden" name="ticket" value="{{ ticket }}">
+      <div class="{% if verify %}form-grid{% else %}stack{% endif %}">{% include "parts/fields.html" %}</div>
+      {% if verify %}<button name="op" value="forward">Verify and send to VP →</button>
+      {% else %}
+      {{ projection|json_script:"balances" }}
+      <output class="blank" for="id_fund id_amount" id="after-approval" hidden></output>
+      <button name="op" value="approve">Approve expense</button>{% endif %}
+    </form>
+    {% elif not reopen %}<p>{{ row.request.get_status_display }}{% if row.request.status == "ready_for_vp" %} · Waiting for a VP decision{% endif %}</p>{% endif %}
+    {% if verify or decide or reopen %}
+    <details class="sheet" {% if feedback.errors or reopen %}open{% endif %}>
+      <summary>{% if reopen %}Reopen for correction{% elif decide %}Return or reject{% else %}Return for correction{% endif %}</summary>
+      <form method="post" class="stack">
+        {% csrf_token %}<input type="hidden" name="ticket" value="{{ ticket }}">
+        {% include "parts/fields.html" with form=feedback %}
+        {% if reopen %}<button name="op" value="reopen">Reopen for correction</button>
+        {% else %}
+          <p>For a replacement, include the image number.{% if decide %} A rejection closes the request until a VP reopens it.{% endif %}</p>
+          <div class="actions"><button class="secondary" name="op" value="return">Return for correction</button>
+          {% if decide %}<button name="op" value="reject" class="danger">Reject request</button>{% endif %}</div>
+        {% endif %}
+      </form>
+    </details>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

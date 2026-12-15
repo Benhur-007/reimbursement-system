@@ -12,6 +12,9 @@
   </dl>
   {% if row.editable %}{% include "parts/returned.html" %}
   {% elif row.request.status == "submitted" %}<p>Your purchase is waiting for Finance review. No action needed.</p>
+  {% elif row.request.status == "ready_for_vp" %}<p>Finance verified your receipts. The VP will review your request next.</p>
+  {% elif row.request.status == "rejected" %}<p><strong>VP decision</strong> · {{ row.message }}</p><p>Contact Finance if you have new information. Only a Finance VP can reopen this request.</p>
+  {% elif row.approved and not row.outcome %}<p><strong>Approved · payment pending</strong>{% if row.message %}<br>VP decision · {{ row.message }}{% endif %}</p>
   {% elif row.outcome %}<p><strong>{{ row.outcome }}</strong>{% if row.message %}<br>VP decision · {{ row.message }}{% endif %}{% if row.shortfall %}<br>External payment · {{ row.shortfall }}{% endif %}</p>
   {% else %}<p>{{ row.message|default:"Check here for updates." }}</p>{% endif %}
 </section>
@@ -29,6 +32,7 @@
         <div><dt>Contact</dt><dd>{{ row.contact }}</dd></div>
       </dl>
       <div class="actions">{% for image in row.images.all %}{% include "parts/image-link.html" %}{% endfor %}</div>
+      {% for review in row.reviews %}{% if review.decision.outcome == "reject" and row.was_returned %}<p>Previously rejected · {{ review.decision.reason }}</p>{% endif %}{% endfor %}
       {% if row.was_returned and not forloop.first %}<p class="note"><strong>Returned · {{ row.updated|date:"M j, Y · g:i a" }}</strong><br>{{ row.message }}</p>{% endif %}
     </li>
     {% endfor %}

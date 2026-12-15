@@ -63,6 +63,18 @@ def check_role(role):
         ):
             raise RuntimeError(f"Unexpected function permissions for {role}")
 
+        for signature in (
+            "finance_action(bigint,bigint,bigint,bigint,text,jsonb)",
+            "finance_catalog(bigint,text,bigint,jsonb,jsonb)",
+            "finance_warnings(bigint,bigint,bigint,bigint)",
+            "finance_authority(bigint,boolean)",
+        ):
+            allowed = db.execute(
+                "SELECT has_function_privilege(current_user, %s, 'EXECUTE')", (signature,)
+            ).fetchone()[0]
+            if allowed != (role == "app" and not signature.startswith("finance_authority")):
+                raise RuntimeError(f"Unexpected access to {signature} for {role}")
+
         if role == "app":
             changes = db.execute("""
                 SELECT table_name, column_name, privilege_type

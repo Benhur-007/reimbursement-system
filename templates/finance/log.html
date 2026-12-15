@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block content %}
+{% if expenses %}
+<dl class="totals">
+  <div><dt>Approved</dt><dd>${{ total }}</dd></div>
+  <div><dt>Reserved for payment</dt><dd>${{ pending }}</dd></div>
+  <div><dt>Reimbursed</dt><dd>${{ actual }}</dd></div>
+</dl>
+<section class="panel stack">
+  <div class="row"><h2>Approved expenses · {{ expenses|length }}</h2><a href="{% url 'budgets' %}">Check balances →</a></div>
+  <table>
+    <caption class="sr">Approved purchases, newest approval first</caption>
+    <thead><tr><th>Expense</th><th>Event / funding</th><th class="money">Requested</th><th class="money">Approved</th><th class="money">Reimbursed</th></tr></thead>
+    {% for item in expenses %}
+    <tbody><tr>
+      <th scope="row">
+        {% if item.request.owner_id == user.pk %}<a href="{% url 'tracking' item.request_id %}">{% else %}<a href="{% url 'verification' item.request_id %}">{% endif %}
+          E-{{ item.pk }} · {{ item.decision.review.merchant }} ↗</a>
+        <small>R-{{ item.request_id }} · {{ item.request.owner.username }} · {{ item.decision.review.category.name }}</small>
+        <small>{{ item.approved_at|date:"M j, Y" }} · VP {{ item.decision.decided_by.username }}</small>
+      </th>
+      <td data-label="Event / funding"><div>{{ item.row.event.name }}<br><small>{{ item.fund.name }} · {{ item.fund.term }}</small></div></td>
+      <td data-label="Requested" class="money"><strong>{{ item.row.requested_cents|cad }}</strong></td>
+      <td data-label="Approved" class="money"><strong>${{ item.approved }}</strong></td>
+      <td data-label="Reimbursed" class="money"><strong>{% if item.actual %}${{ item.actual }}{% else %}Pending{% endif %}</strong></td>
+    </tr></tbody>
+    {% endfor %}
+  </table>
+</section>
+{% else %}<div class="empty"><h2>No approved expenses yet</h2><p>Each VP approval adds one expense here.</p></div>{% endif %}
+{% endblock %}

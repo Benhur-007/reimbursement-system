@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<div role="group" class="stages" aria-label="Filter by stage">
+{% for key,name,count,total in tabs %}
+  <a href="?stage={{ key }}" {% if active == key %}aria-current="page"{% endif %}>
+    {{ name }}<strong>{{ count }}</strong><small>${{ total }} requested</small>
+  </a>
+{% endfor %}
+</div>
+<section class="panel stack">
+  <div class="row">
+    {% if active == "open" %}<h2>Awaiting Finance · {{ rows|length }}</h2>
+    {% else %}<a href="{% url 'queue' %}">← Awaiting Finance</a>{% endif %}
+    <small>Oldest first · Your own purchases stay in Overview.</small>
+  </div>
+  {% if rows %}
+  <table>
+    <caption class="sr">Purchases by submission date</caption>
+    <thead><tr><th>Request</th><th>Member</th><th>Submitted</th><th>Stage</th><th class="money">Requested</th></tr></thead>
+    {% for row in rows %}
+    <tbody><tr>
+      <th scope="row"><a href="{% url 'verification' row.request_id %}">R-{{ row.request_id }} · {{ row.purpose }} ↗</a>
+        <small>{{ row.event.name }} · Revision {{ row.number }}</small></th>
+      <td data-label="Member">{{ row.owner.username }}</td>
+      <td data-label="Submitted">{{ row.submitted_at|date:"M j, Y" }}</td>
+      <td data-label="Stage"><span class="tag{% if row.stage == 'member' %} warning{% endif %}">{{ row.label }}</span></td>
+      <td class="money" data-label="Requested"><strong>${{ row.amount }}</strong></td>
+    </tr></tbody>
+    {% endfor %}
+  </table>
+  {% else %}<p class="blank">No requests at this stage.</p>{% endif %}
+</section>
+{% endblock %}

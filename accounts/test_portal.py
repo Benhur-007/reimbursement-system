@@ -31,7 +31,7 @@ class PortalTests(TestCase):
         self.assertContains(page, "Review queue")
         self.assertNotContains(page, "Manage roles")
         self.assertNotContains(page, "VP decision")
-        self.assertEqual(self.client.get(reverse("decision")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("catalog", args=["fund"])).status_code, 403)
         change_role(self.admin, revoke_id=self.reviewer.grants.get().pk, reason="Complete")
         self.assertContains(self.client.get(reverse("queue")), "Access denied", status_code=403)
         self.assertNotContains(self.client.get("/receipts/"), "Review queue")
@@ -57,8 +57,11 @@ class PortalTests(TestCase):
         for user in (self.admin, self.member):
             self.client.force_login(user)
             self.assertNotContains(self.client.get("/account/"), "Review queue")
-            for screen in ("queue", "verification", "log", "payments", "budgets", "decision"):
+            for screen in ("queue", "log", "payments", "budgets"):
                 self.assertEqual(self.client.get(reverse(screen)).status_code, 403)
+            self.assertEqual(
+                self.client.get(reverse("verification", args=[1])).status_code, 403
+            )
             self.assertEqual(self.client.get(reverse("purchase")).status_code, 200)
             for name in ("purchase", "tracking", "correction"):
                 self.assertEqual(self.client.get(f"/preview/{name}/").status_code, 404)
@@ -70,7 +73,9 @@ class PortalTests(TestCase):
         )
         self.client.force_login(self.member)
         with patch("accounts.access.timezone.now", return_value=future):
-            self.assertEqual(self.client.get(reverse("decision")).status_code, 403)
+            self.assertEqual(
+                self.client.get(reverse("catalog", args=["fund"])).status_code, 403
+            )
             self.assertNotContains(self.client.get("/account/"), "Review queue")
 
     def test_denied_and_invalid_grants_have_feedback_and_no_success(self):
@@ -288,15 +293,20 @@ class PortalBrowserTests(LiveServerTestCase):
         page.emulate_media(reduced_motion="reduce")
         for width in (1366, 1024, 768, 390, 320):
             page.set_viewport_size({"width": width, "height": 900})
-            for name in ("account", "receipts", "purchase", *SCREENS):
+            for name in (
+                "account",
+                "receipts",
+                "purchase",
+                "queue",
+                "log",
+                "budgets",
+                *SCREENS,
+            ):
                 visit(page, name)
                 if width == 1366 and name in SCREENS:
                     capture(page, name)
-                    if name == "queue":
-                        inspect_layout(self, page, "navigation", open_menu=True)
-        visit(page, "decision")
-        self.assertIn("Claimant · Sage Reed", page.inner_text("main"))
-        self.assertIn("Verifier · Rowan Vale", page.inner_text("main"))
+                if name == "queue" and width == 1366:
+                    inspect_layout(self, page, "navigation", open_menu=True)
         visit(page, "payments")
         self.assertEqual(
             page.locator("tfoot td").all_text_contents(), ["$140.00", "$130.00", "$125.00"]

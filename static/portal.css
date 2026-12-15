@@ -374,3 +374,31 @@ fieldset .line { padding:.55rem .75rem; border-radius:9px; border:1px solid var(
   nav a[aria-current],.legend button[aria-pressed=true] { outline:2px solid Highlight; outline-offset:-3px }
   .ring { display:none }
 }
+
+/* Finance workspaces */
+.stages,.totals { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.5rem }
+.stages a { display:grid; grid-template-columns:1fr auto; align-items:center; gap:.2rem .45rem; border-radius:9px; padding:.8rem; background:var(--surface); box-shadow:var(--lift); font-size:.93rem }
+.stages small { grid-column:1/-1; font-weight:400 }
+.stages strong,.totals dd { font-size:1.35rem; font-weight:650; letter-spacing:-.025em }
+.stages a[aria-current],.stages a:hover { box-shadow:inset 0 -3px var(--pine),var(--lift) }
+.totals { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.totals div:first-child,.evidence .row strong { color:var(--pine) }
+.evidence { font:inherit; text-align:left }
+.evidence h2 { white-space:pre-line }
+.evidence .row strong { font-size:1.4rem }
+.evidence img { display:block; margin:1rem auto 0; max-width:100% }
+.review details[open] summary { margin-bottom:1rem }
+.review .form-grid { grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr)) }
+.field-checked,.field-active { flex-direction:row-reverse; align-items:center; justify-content:flex-end; flex-wrap:wrap }
+.field-checked label,.field-active label { flex:1 }
+.field-checked,.field-note,.field-resolution { grid-column:1/-1 }
+.editor { max-width:35rem }
+.over { color:var(--danger) }
+@container (max-width:48rem) {
+  .stages { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .totals { grid-template-columns:1fr }
+  .totals div { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between }
+}
+@container (max-width:19rem) {
+  .stages { grid-template-columns:1fr }
+}
