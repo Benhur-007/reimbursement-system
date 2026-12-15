@@ -208,7 +208,8 @@ function inspectReceipt(section) {
       button.setAttribute("aria-expanded", "false");
       return;
     }
-    button.disabled = true;
+    if (button.ariaBusy === "true") return;
+    button.ariaBusy = "true";
     display.textContent = "Loading receipt…";
     let url;
     try {
@@ -228,7 +229,7 @@ function inspectReceipt(section) {
       display.textContent = "Can’t open this receipt. Check your access or ask for a replacement.";
     } finally {
       if (url) URL.revokeObjectURL(url);
-      button.disabled = false;
+      button.removeAttribute("aria-busy");
     }
   });
 }

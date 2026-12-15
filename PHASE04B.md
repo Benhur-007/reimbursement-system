@@ -23,3 +23,7 @@ Start with git status -sb and git log -5 --oneline. Follow [local setup](README.
 - A separate exercise using two signed-in Django clients and the restricted app login submitted $37.10 with two images. A change from $29 to $30 available invalidated an old VP confirmation without a decision. A fresh $33.20 approval recorded the $30 snapshot and a private justification. Replay returned 409. One expense remained. The member saw only the shared explanation.
 - Regenerate only the Finance captures with MEMBER_SCREENSHOTS=1 .venv/bin/python manage.py test ledger.test_finance_browser. Files appear under ignored .local/04a and its dark subdirectory with the b- prefix. The gallery selects one theme per size.
 - QA should repeat cross-event funding contention, expiry during review, damaged image returns and private note isolation. The similarity rules can miss related purchases and flag legitimate ones. There is no automated extraction, notification delivery, payment grouping, settlement or export. Screens are sized for a local club demonstration without pagination. Physical phones, other browser engines, screen readers, production load and deployment remain unverified.
+
+## Closed
+
+Independent QA and Project HQ approved 6b130e7 with 100 passing tests and no blockers. PR #6 merged at 0071bcd. The synchronized main tree matched the approved commit and passed all 100 tests. The device and deployment limitations above remain. The first 04C checkpoint addresses receipt focus and cumulative balance limits.

@@ -358,3 +358,47 @@ class Workflow(MemberCase):
         self.assertNotContains(
             self.client.get(f"/purchases/{self.row.request_id}/"), "Separate purchases"
         )
+
+    def test_cumulative_limit_and_budget_decrease_roll_back(self):
+        from django.db import DataError
+
+        limit = 2**63 - 1
+        self.event.limit_cents = limit
+        self.event.save()
+        fund = self.event.default_fund
+        fund.opening_cents = limit
+        fund.save()
+        for n, amount in enumerate([limit, 2, limit]):
+            row = self.purchase(amount)
+            fields = self.details | dict(total=amount, subtotal=amount, tax=0)
+            if n == 2:
+                fields.update(
+                    warnings=["Similar purchase for this event"], resolution="Checked"
+                )
+            self.assertEqual(action(self.vp, row, "forward", **fields), "ok")
+            left = [limit, 0, -2][n]
+            args = dict(
+                amount=amount, fund=fund.pk, event_left=left, fund_left=left, overrun="Approved"
+            )
+            rid = row.review_set.get().pk
+            if n < 2:
+                self.assertEqual(action(self.vp, row, "approve", rid, **args), "ok")
+            else:
+                with self.assertRaises(DataError):
+                    action(self.vp, row, "approve", rid, **args)
+        self.assertEqual(ApprovedExpense.objects.count(), 2)
+        self.client.force_login(self.vp)
+        for kind, item in [("event", self.event), ("fund", fund)]:
+            url = f"/finance/budgets/{kind}/{item.pk}/"
+            response = self.client.post(
+                url,
+                dict(
+                    ticket=self.client.get(url).context["ticket"],
+                    amount="0",
+                    fund=fund.pk,
+                    active=True,
+                    reason="Test limit",
+                ),
+            )
+            self.assertContains(response, "supported balance range", status_code=400)
+        self.assertFalse(AuditEvent.objects.filter(action="catalog").exists())

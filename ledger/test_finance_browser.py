@@ -71,7 +71,16 @@ class FinanceJourney(LiveServerTestCase):
             page.get_by_text("Welcome posters", exact=False).click()
             page.get_by_role("button", name="View image 1").press("Enter")
             page.locator("[data-inspect] img").wait_for()
+            self.assertTrue(page.locator("[data-inspect] button:focus").count())
             page.get_by_role("button", name="Hide image 1").click()
+            page.route("**/receipts/images/**", lambda route: route.abort())
+            page.locator("[data-inspect] button").press("Enter")
+            page.get_by_text("Can’t open this receipt", exact=False).wait_for()
+            self.assertTrue(page.locator("[data-inspect] button:focus").count())
+            page.unroute("**/receipts/images/**")
+            page.locator("[data-inspect] button").press("Enter")
+            page.locator("[data-inspect] img").wait_for()
+            page.locator("[data-inspect] button").click()
             for name, value in dict(
                 merchant="Mountain Print",
                 date="2026-12-02",
