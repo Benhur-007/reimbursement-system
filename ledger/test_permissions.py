@@ -46,3 +46,15 @@ class PermissionTests(TestCase):
                     self.assertRaises(psycopg.errors.InsufficientPrivilege),
                 ):
                     db.execute(f"SELECT * FROM {table} LIMIT 1")
+
+    def test_no_direct_sequence_privileges(self):
+        for role in ("app", "reader"):
+            with self.subTest(role=role), connect_as(role) as db:
+                self.assertEqual(
+                    db.execute("""
+                    SELECT relname FROM pg_class
+                    WHERE relnamespace = 'public'::regnamespace AND relkind = 'S'
+                      AND has_sequence_privilege(current_user, oid, 'SELECT,USAGE,UPDATE')
+                """).fetchall(),
+                    [],
+                )

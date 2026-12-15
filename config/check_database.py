@@ -23,6 +23,14 @@ def check_role(role):
         if not private:
             raise RuntimeError(f"Check socket isolation and {role} permissions")
 
+        sequences = db.execute("""
+            SELECT relname FROM pg_class
+            WHERE relnamespace = 'public'::regnamespace AND relkind = 'S'
+              AND has_sequence_privilege(current_user, oid, 'USAGE,SELECT,UPDATE')
+            """).fetchall()
+        if sequences:
+            raise RuntimeError(f"Unexpected sequence access for {role}: {sequences}")
+
         writable = db.execute("""
             SELECT relname FROM pg_class
             WHERE relnamespace = 'public'::regnamespace AND relkind = 'r'

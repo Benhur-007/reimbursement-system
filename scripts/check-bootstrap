@@ -19,6 +19,19 @@ scripts/postgres init
 export PGPASSWORD="$(cat .local/keys/admin)"
 admin=("$PG_BIN/psql" -X -h "$work/.local/socket" -p 5432 -U local_admin -d foundation_dev -v ON_ERROR_STOP=1)
 "${admin[@]}" -c "CREATE TABLE sentinel (id integer); INSERT INTO sentinel VALUES (42)"
+# Reproduce the grants inherited by databases initialized before 2A.
+"$python" manage.py migrate ledger 0007 --noinput --verbosity 0
+"${admin[@]}" -c "GRANT SELECT, USAGE ON SEQUENCE django_content_type_id_seq,
+    auth_permission_id_seq, auth_group_id_seq, auth_group_permissions_id_seq,
+    accounts_user_id_seq, accounts_user_groups_id_seq, accounts_user_user_permissions_id_seq
+    TO foundation_app"
+if result="$("$python" -m config.check_database 2>&1)"; then
+    echo "Legacy sequence access was not detected." >&2
+    exit 1
+fi
+[[ "$result" == *"Unexpected sequence access for app"* ]]
+"$python" manage.py migrate --noinput --verbosity 0
+"$python" -m config.check_database
 before="$(shasum .local/keys/*)"
 scripts/postgres stop
 scripts/postgres init

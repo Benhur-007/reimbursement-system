@@ -12,9 +12,9 @@ Branch `codex/2a-database` starts at b416313. [Foundation review and closure](Mi
 
 ## Resume · 14 December 2026
 
-**Checkpoint for independent review.** 0C is closed. 2A has 17 new business tables, seven new migrations including the account constraint, and [editable ERDs](Milestone%200B%20-%20Diagrams.md). No known unfinished schema edits. Keep the branch separate until reviewed. Check `git status -sb`, `git log -7 --oneline`, `scripts/postgres status` and `.venv/bin/python manage.py showmigrations` before continuing. Inspect local changes before repeating steps. Do not run the original 0C bootstrap on the upgraded database.
+**Checkpoint for independent review.** 0C is closed. 2A has 17 new business tables, nine new migrations including the account constraint, and [editable ERDs](Milestone%200B%20-%20Diagrams.md). No known unfinished schema edits. Keep the branch separate until reviewed. Check `git status -sb`, `git log -7 --oneline`, `scripts/postgres status` and `.venv/bin/python manage.py showmigrations` before continuing. Inspect local changes before repeating steps. Do not run the original 0C bootstrap on the upgraded database.
 
-- **Verified on the configured Mac.** Ruff, Django configuration and migration checks, 32 tests including desktop and mobile Chrome, plus `scripts/check-bootstrap` passed. All 23 migrations applied. The ERDs match the 17 ledger tables and 30 single-column foreign keys. Two additional composite keys enforce matching terms and owners on existing links. Mermaid rendering was not checked in a GUI.
+- **Verified on the configured Mac.** Ruff, Django configuration and migration checks, 35 tests including desktop and mobile Chrome, plus `scripts/check-bootstrap` passed. All 25 migrations applied. The ERDs match the 17 ledger tables and 30 single-column foreign keys. Two additional composite keys enforce matching terms and owners on existing links. Mermaid rendering was not checked in a GUI.
 - **Database verification.** Fresh setup, repeat initialization with sentinel data, missing-key refusal, application and reader permissions, and migration reversal to ledger 0002 and reapplication on empty disposable tables passed. Separate connections racing the same approval, grouping and settlement produced one winner each. The two financial examples reconciled. Direct SQL confirmed that 12,400 cents rolled back with both allocations still unknown, then 12,500 committed against 13,000 approved. The reader queries ran successfully. No development users, requests or test database remained.
 - **Outstanding.** Independent review should rerun both check scripts and inspect grants, migrations and deferred constraints. DBeaver and populated backup restoration are untested. Next address role administration, ownership and correction rules before enabling writes. File handling, member pages, financial services, complete audit coverage, performance and reporting remain later work. No AI or paid services introduced.
 
@@ -77,3 +77,15 @@ The DBeaver GUI connection remains untested. The login and socket can also be ch
 PGPASSWORD="$(cat .local/keys/reader)" .local/Postgres.app/Contents/Versions/17/bin/psql -X \
   -h "$PWD/.local/socket" -p 5432 -U foundation_reader -d foundation_dev
 ```
+
+### PR #2 · Independent QA corrections
+
+Independent QA passed all 32 tests at d4081ed. The additional tests reproduced silent snapshot coercion and two closure events in one transaction. The upgraded cluster also retained seven sequence grants.
+
+- **0007** keeps both balance snapshots as nullable signed bigints. The ORM accepts integer cents and decimal digit strings with an optional minus sign. It rejects Booleans, floats and fractional values. Existing snapshots are untouched. Previously truncated values cannot be reconstructed automatically.
+- A partial unique constraint permits only one closed event per group. Other statuses can repeat. A failed duplicate settlement rolls back its allocations, event and group changes. A disposable 0006 database with duplicate closures refused 0007 and retained both events and the allocation. If this happens, stop and review the original evidence with the owner. Never fake the migration or discard history.
+- **0008** removes the seven inherited account, auth and content type sequence grants. Reversing it does not restore excess privileges. No app or inspection login needs direct sequence access. Identity inserts into history still work.
+
+For an already configured 2A checkout run `scripts/postgres start`, `.venv/bin/python manage.py migrate`, `scripts/check` and `scripts/check-bootstrap`. Both scripts passed, including fresh setup, injected legacy grants, upgrade, restart, concurrent writes and financial reconciliation. The manual 12,400-cent mismatch and 12,500-cent settlement were rechecked on disposable PostgreSQL.
+
+**Resume at targeted independent verification.** Keep PR #2 unmerged. Before enabling workflows, enforce application-level authorization, serialize corrections against approvals, lock shared budgets and funds across purchases and revalidate current balances before committing. These remain outstanding.
