@@ -19,7 +19,11 @@ flowchart LR
 ```mermaid
 flowchart TD
     Operator[Local operator] -->|Provision member or first admin| DB[(PostgreSQL)]
-    Browser[Browser] -->|Credentials and CSRF token| Login[Django login and session]
+    Browser[Browser] -->|Credentials and CSRF token| Gate[Normalize username and reserve attempt]
+    Gate -->|Within both limits| Login[Django login and session]
+    Gate -->|Limit reached| Retry[HTTP 429]
+    Login -->|Verified outdated hash only| Rehash[Restricted upgrade function]
+    Rehash -->|Replace only matching active account hash| DB
     Login --> DB
     Login --> Roles[Check live administrator grant]
     Roles -->|Serialized change and audit| DB

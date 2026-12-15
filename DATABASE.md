@@ -98,3 +98,7 @@ For an already configured 2A checkout run `scripts/postgres start`, `.venv/bin/p
 Migrations 0009 and 0010 add the restricted role function, last-login permission, receipt staging metadata and access-log link. 27 migrations now apply. Both the upgrade and a fresh cluster passed the app and reader checks. Refer to the [2B guide](ACCESS.md) for setup. The 2A permission descriptions above apply to the historical schema.
 
 The app can insert only storage key, uploader ID, format and digest on receipt files. It cannot set request_id or edit or delete evidence. The existing image-link trigger requires a matching request, which excludes unattached stages. The reader cannot inspect receipt files or access logs. Future attachment must take place in a separately authorized transaction. Do not reverse 0010 over populated staging records or discard evidence to force a downgrade. Keep backups of the database and private files together.
+
+### 2B QA follow-up · ledger 0011
+
+Run `scripts/postgres init` once before migrating from the original PR #3 head. It creates the separate foundation_rehash credential in the project cluster. Migration 0011 grants only that role execution of the password upgrade function. It adds no tables. The normal application and inspection roles retain their account restrictions. A rollback drops the function and leaves the isolated login without table access. See [access setup and limitations](ACCESS.md). All financial safeguards remain required.
