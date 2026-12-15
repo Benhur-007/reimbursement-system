@@ -1,10 +1,38 @@
 # Interface and design
 
-## Phase 04A · Working member pages
+## Phase 04A · Product review
 
-[Member walkthrough and gallery](PHASE04A.md) supersedes the member previews below. Phase 03 merged at `f6a9b1b`. Only the six Finance examples remain under `/preview/`. The other working routes retain their authorization boundaries.
+[All 25 screens and states in light and dark](docs/phase-04a/README.md) · [Member walkthrough](PHASE04A.md) · [Access rules](ACCESS.md#phase-04a--member-access)
 
-The course prototype guides fields, business rules and navigation. The member workspace uses an original [campus print](templates/parts/burnaby.html), paper and navy colours, serif headlines and a receipt-shaped confirmation panel. The selected image count covers kept, private and new files. The server rechecks the complete set. Amber text and an explicit link mark returned purchases. Status never depends on colour alone. The mobile menu closes on Escape from either the toggle or a link. Financial rows respond to their container width. Preview values wrap and the VP view names claimant and verifier separately.
+Phase 03 merged at `f6a9b1b`. This review supersedes the historical screens below. Submission, tracking, correction, private uploads and administrator role changes use local records. The six Finance screens are labelled **Design preview** and contain fixed fictional examples. No financial decision or settlement can be made here.
+
+### What changed after independent QA
+
+At `99ac070` a member could see one image number in history and a permanent file number during correction. [The regression](ledger/test_member.py) creates unrelated files first, then keeps image 2 as image 1 of the next revision. A previous download still returns the original bytes under the original revision label. See [the corrected retry diagram](Milestone%200B%20-%20Diagrams.md).
+
+The visual audit found three competing layouts for entry, member and Finance work. The illustrated account header consumed space needed for corrections. Sample field boxes implied editing, and the same emphasis across example panels obscured differences between amounts. A first pass at the new register exposed another problem. At desktop width, the return message could leave just one character per line for the amount. [The shared layout test](ledger/browser_checks.py) now checks the rendered lines of the sample amounts as well as overflow.
+
+### Research and application
+
+- In [Mercury’s interactive demo](https://demo.mercury.com/transactions) I compared the home view with the loaded transactions list and its controls. [Mercury’s transaction design notes](https://mercury.com/blog/updated-transactions-page) explain the focus on finding and working with transactions. Here the purchase purpose is the link, its reference and event are secondary, dates line up and CAD amounts share a right edge. Only the owner’s rendered rows are searchable. The total always describes the full set.
+- [Ramp’s submission guide](https://support.ramp.com/submitting-reimbursements/) and [review workflow](https://support.ramp.com/hc/en-us/articles/360059886634-Reviewing-reimbursements) connect evidence and review to one expense. The published interface places supporting details near decisions. Here the receipt summary updates with event, amount and image count. A return message sits beside its correction link. The verification example pairs one receipt with the discrepancy.
+- [Linear’s design comparison](https://linear.app/now/behind-the-latest-design-refresh) shows the effect of quieter icons and a more legible navigation hierarchy. One role-aware rail now uses a common mark, current location and restrained section headings. [Stripe’s search examples](https://docs.stripe.com/dashboard/search) informed lookup by recognizable purchase details. No search service or query language is needed.
+- [Nielsen Norman Group’s review of AI prototyping](https://www.nngroup.com/articles/vague-prototyping/) highlights the limits of generic prompts and the value of specific references and realistic data. The audit used task questions. Can the owner find a return, identify the requested image and understand the new total? Can a reviewer tell a reduction from an overrun? These questions guided removal of repeated decoration and the choice of test cases.
+- Mercury was accessible as a demo. Ramp and Linear were reviewed through their published product images and documentation. No private accounts or product assets were used. The BUS 362 prototype still informs the workflow and required fields.
+
+### Visual identity and behaviour
+
+[SFU Burnaby](https://www.sfu.ca/campuses/burnaby.html), the [Academic Quadrangle reference](https://www.sfu.ca/fs/campus-maps/directory-of-buildings/academic-quadrangle.html) and [SFU brand guidance](https://www.sfu.ca/communicators-toolkit/brand.html) informed an original [courtyard drawing](templates/parts/burnaby.html). The raised wings, repeating windows, concrete supports, reflecting pool and mountain backdrop locate the entry pages. The night palette changes the sky, window light and water. Keeping this to a single replaceable template leaves the working screens independent of any campus. Reimburse is an independent project. No institutional mark, photograph or endorsement is used.
+
+The **Colour theme** selector in the header offers **Auto**, **Light** and **Dark**. Auto follows the device. A manual choice saves only the appearance locally for this browser and site, including across sign-out. Auto clears it. If storage is blocked, the current page still responds. Without JavaScript the device scheme applies and the navigation and all form submissions work. The optional search, selection feedback and running summary need JavaScript.
+
+[Shared styles](static/portal.css) use system type, tabular figures, pine, copper and muted rules. Status uses words and shapes. A paper strip groups the live summary and submit actions. Financial tables stack at 44 rem of available space with labels and totals intact. Field errors have focus and an explanation. Native inputs, the skip link, Escape on mobile and reduced-motion settings remain available. Submitting shows a busy indicator until navigation. Successful writes redirect. There is no artificial loading delay.
+
+### Verification and limits
+
+The [gallery](docs/phase-04a/README.md) is the screen inventory. Rebuild with `MEMBER_SCREENSHOTS=1 scripts/check`. This writes both palettes to ignored `.local/04a/` and `.local/04a/dark/`. Dates and identifiers can vary. Review captures before copying them into documentation.
+
+The [portal](accounts/test_portal.py) and [member](ledger/test_member_browser.py) journeys inspect 320, 390, 900, 1100 and 1366 px widths at 100%, 125%, 150% and 200% root font size. They cover keyboard filtering, Escape and focus, validation, theme persistence and recovery. Additional checks use reduced motion and disabled scripting. Chrome screenshots are evidence for these fixtures. Physical devices, other engines, older browsers without CSS light-dark() or container queries, screen readers, unusually long real-world lists and formal usability studies are unverified. This is a local demonstration with fictional data. Targeted independent QA and Project HQ approval are pending.
 
 ## Phase 03 · Historical design and verification
 

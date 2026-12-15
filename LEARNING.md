@@ -101,3 +101,13 @@ SELECT DISTINCT ON (request_id) request_id, number, requested_cents, image_count
 FROM ledger_revision
 ORDER BY request_id, number DESC;
 ```
+
+## Phase 04A · Which image changed?
+
+Use the [gallery](docs/phase-04a/README.md) to match the returned message to its checkbox and then find the original download. In [the receipt regression](ledger/test_member.py), predict what happens when the owner instead keeps only image 2 and adds one new file. Run the test below. Explain why the same file has two valid image numbers and why a second member still gets 404.
+
+```zsh
+.venv/bin/python manage.py test ledger.test_member.MemberPageTests.test_positions_follow_revision_even_when_file_numbers_differ
+```
+
+Try **Dark**, refresh and then switch to **Auto**. At 200% text size, find the correction from the keyboard and read the requested amount. Explain why checking only the page width could miss digits stacked vertically.

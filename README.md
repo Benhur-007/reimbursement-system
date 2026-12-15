@@ -21,7 +21,7 @@ Open [the local status page](http://127.0.0.1:8000/) or [sign in](http://127.0.0
 ## Project guide
 
 - [Phase 04A member guide](PHASE04A.md)
-- [Phase 03 design, review walkthrough and screenshots](INTERFACE.md)
+- [Product design and research](INTERFACE.md) · [Light and dark screenshot gallery](docs/phase-04a/README.md)
 - [2B permissions, evidence and verification](ACCESS.md)
 - [Database decisions, verification and read-only inspection](DATABASE.md)
 - [Foundation setup and verification](Milestone%200C.3%20-%20Foundation.md)
