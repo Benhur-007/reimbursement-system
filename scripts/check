@@ -7,4 +7,5 @@ ruff format --check .
 python manage.py check
 python manage.py makemigrations --check --dry-run
 python manage.py migrate --check
+python -m config.check_database
 python manage.py test --verbosity 2
