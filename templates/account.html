@@ -1,16 +1,41 @@
 {% extends "base.html" %}
 {% block heading %}
-<div>
-  <p class="eyebrow">Welcome, {{ user.first_name|default:user.username }}</p>
-  <h1>{{ title }}</h1>
+<div class="row">
+  <div>
+    <p class="eyebrow">Welcome, {{ user.first_name|default:user.username }}</p>
+    <h1>{{ title }}</h1>
+  </div>
+  <a class="button" href="{% url 'purchase' %}"><span aria-hidden="true">＋</span> New purchase</a>
 </div>
 {% endblock %}
 {% block content %}
+{% if rows %}
+<section class="summary" aria-label="Summary">
+  <div><span>Total requested · CAD</span><strong>${{ total }}</strong></div>
+  <div><span>Purchases</span><strong>{{ rows|length }}</strong></div>
+  <div><span>Needs correction</span><strong>{{ corrections }}</strong></div>
+</section>
+<section class="panel stack">
+  <div class="row"><h2>Your purchases</h2><small>{% if corrections %}Corrections first{% else %}Latest updates first{% endif %}</small></div>
+  {% for row in rows %}
+  <article class="purchase-row">
+    <div>
+      <small>R-{{ row.request_id }} · {{ row.event.name }} · Revision {{ row.number }}</small>
+      <h3><a href="{% url 'tracking' row.request_id %}">{{ row.purpose }} <span aria-hidden="true">↗</span></a></h3>
+      <small>Updated {{ row.updated|date:"M j, Y · g:i a" }}</small>
+    </div>
+    <span class="tag{% if row.editable %} warning{% endif %}">{{ row.label }}</span>
+    <strong>${{ row.amount }}</strong>
+    {% if row.editable %}<div class="row banner"><span>{{ row.message }}</span><a href="{% url 'correction' row.request_id %}">Correct R-{{ row.request_id }} →</a></div>{% endif %}
+  </article>
+  {% endfor %}
+</section>
+{% else %}
 <section class="feature">
   <div>
-    <h2>{% if count %}{{ count }} image{{ count|pluralize }} stored privately{% else %}Start with your receipts{% endif %}</h2>
-    <p>Keep receipt images in your private library. Only you can access them before submission.</p>
-    <a class="button" href="{% url 'receipts' %}">{% if count %}Open receipt library{% else %}Add receipts{% endif %} <span aria-hidden="true">→</span></a>
+    <h2>No purchases yet</h2>
+    <p>Submit your first purchase with a receipt. You’ll get a reference to track it here.</p>
+    <a href="{% url 'purchase' %}">Start a request →</a>
   </div>
   <svg viewBox="0 0 240 170" width="225" aria-hidden="true">
     <ellipse cx="121" cy="151" rx="100" ry="9" fill="#b1dacc"/>
@@ -24,13 +49,6 @@
     <path d="M173 122v-5a8 8 0 0 1 16 0v5m-19 0h22v17h-22z" fill="none" stroke="#174c46" stroke-width="4" stroke-linejoin="round"/>
   </svg>
 </section>
-<section class="panel stack">
-  <h2>Request status</h2>
-  <p>Submissions and live tracking are not available yet. Storing a receipt does not send it to Finance.</p>
-  <div class="preview-links">
-    <a href="{% url 'purchase' %}">Preview purchase form →</a>
-    <a href="{% url 'tracking' %}">Preview payment progress →</a>
-    <a href="{% url 'correction' %}">Preview a correction →</a>
-  </div>
-</section>
+{% endif %}
+<div class="row"><span>{{ count }} private image{{ count|pluralize }} available</span><a href="{% url 'receipts' %}">Receipt library →</a></div>
 {% endblock %}

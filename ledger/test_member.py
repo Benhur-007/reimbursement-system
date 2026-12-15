@@ -7,11 +7,21 @@ from unittest.mock import patch
 
 import psycopg
 from django.core.exceptions import ValidationError
+from django.core.management import CommandError, call_command
 from django.db import DatabaseError, connection, connections
 
+from accounts.models import User
 from accounts.test_rehash import web_connection
 
-from .models import AuditEvent, ReceiptFile, Request, RequestStatus, Review, Revision
+from .models import (
+    AuditEvent,
+    EventBudget,
+    ReceiptFile,
+    Request,
+    RequestStatus,
+    Review,
+    Revision,
+)
 from .scenarios import PurchaseCase
 from .storage import private_path, stage
 from .submission import Conflict, submit
@@ -48,6 +58,15 @@ class MemberCase(PurchaseCase):
 
 
 class SubmissionTests(MemberCase):
+    def test_practice_setup_is_offline_and_repeatable(self):
+        with self.assertRaises(CommandError):
+            call_command("demo_events")
+        User.objects.create_user("!offline-provisioner", is_active=False)
+        for _ in range(2):
+            call_command("demo_events")
+        self.assertEqual(EventBudget.objects.filter(term="Demo 2026").count(), 2)
+        self.assertEqual(AuditEvent.objects.filter(action="catalog").count(), 3)
+
     def test_restricted_identity_and_prior_evidence(self):
         with web_connection():
             stage(self.owner, [picture()])
@@ -165,3 +184,166 @@ class SubmissionTests(MemberCase):
 
         self.assertEqual(self.race(create, create).count(None), 1)
         self.assertEqual(Request.objects.count(), 1)
+
+
+class MemberPageTests(MemberCase):
+    url = "/purchases/new/"
+
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(self.owner)
+        self.fields = dict(
+            event=self.event.pk,
+            amount="41.60",
+            purpose="Art supplies",
+            contact="payee@example.test",
+            ticket=self.client.get(self.url).context["ticket"],
+        )
+
+    def create(self):
+        response = self.client.post(
+            self.url, dict(self.fields, images=[picture(), picture("JPEG")])
+        )
+        self.assertEqual(response.status_code, 302)
+        row = Revision.objects.get()
+        self.detail = response.url
+        self.correct = self.detail + "correct/"
+        return row
+
+    def test_independent_purchases_and_retry(self):
+        with web_connection():
+            first = self.client.post(
+                self.url, dict(self.fields, images=picture(), action="another"), follow=True
+            )
+            self.assertContains(first, "submitted for review")
+            form = first.context["form"]
+            self.assertEqual(form["event"].value(), self.event.pk)
+            self.assertEqual(form["contact"].value(), self.fields["contact"])
+            self.assertIsNone(form["purpose"].value())
+            self.assertIsNone(form["amount"].value())
+            self.assertNotEqual(first.context["ticket"], self.fields["ticket"])
+            self.assertFalse(first.context["selected"])
+            retry = self.client.post(self.url, dict(self.fields, images=picture()), follow=True)
+            self.assertContains(retry, "already saved")
+            second = dict(
+                self.fields,
+                amount="212.48",
+                purpose="Room hire",
+                ticket=first.context["ticket"],
+            )
+            self.assertEqual(self.client.post(self.url, second).status_code, 400)
+            self.assertEqual(Request.objects.count(), 1)
+            stage(self.owner, [picture()])
+            second.update(evidence=[ReceiptFile.objects.get(staged_by=self.owner).pk])
+            self.assertEqual(self.client.post(self.url, second).status_code, 302)
+            self.assertContains(self.client.get("/account/"), "$254.08")
+            self.assertEqual(ReceiptFile.objects.count(), 2)
+
+    def test_return_replace_history_and_stale_forms(self):
+        row = self.create()
+        self.assertEqual(self.client.get(self.correct).status_code, 409)
+        returned(row, self.other)
+        with web_connection():
+            before = self.client.get(self.correct)
+            self.assertContains(before, "Show the full total.")
+            self.assertNotContains(before, "Never shared")
+            stale = self.client.get(self.correct).context["ticket"]
+            saved = dict(
+                self.fields,
+                ticket=before.context["ticket"],
+                amount="38.99",
+                evidence=[row.images.first().file_id],
+            )
+            self.assertRedirects(
+                self.client.post(self.correct, dict(saved, images=picture())), self.detail
+            )
+            self.assertRedirects(self.client.post(self.correct, saved), self.detail)
+            self.assertEqual(
+                self.client.post(self.correct, dict(saved, ticket=stale)).status_code, 409
+            )
+            page = self.client.get(self.detail)
+            for value in (
+                "Revision 1",
+                "Revision 2",
+                "$41.60",
+                "$38.99",
+                "Resubmitted",
+                "Show the full total.",
+            ):
+                self.assertContains(page, value)
+            self.assertNotContains(page, "Never shared")
+            self.assertNotContains(self.client.get("/account/"), "$41.60")
+            for image in row.images.all():
+                self.assertEqual(
+                    self.client.get(f"/receipts/{image.file_id}/").status_code, 200
+                )
+        latest = Revision.objects.get(number=2)
+        returned(latest, self.other)
+        self.assertEqual(
+            self.client.post(self.correct, dict(saved, ticket=stale)).status_code, 409
+        )
+        self.assertEqual(Revision.objects.count(), 2)
+        self.assertEqual(Review.objects.count(), 2)
+
+    def test_foreign_and_manipulated_requests(self):
+        from django.test import Client
+
+        from .models import Role, RoleGrant
+
+        row = self.create()
+        returned(row, self.other)
+        token = self.client.get(self.correct).context["ticket"]
+        self.assertEqual(self.client.post(self.correct, self.fields).status_code, 409)
+        self.assertEqual(
+            self.client.post(self.url, dict(self.fields, ticket=token)).status_code, 409
+        )
+        stage(self.owner, [picture()])
+        foreign = ReceiptFile.objects.get(staged_by=self.owner)
+        RoleGrant.objects.create(account=self.other, role=Role.VP, granted_by=self.owner)
+        self.client.force_login(self.other)
+        for url in (self.detail, self.correct, self.url + f"?after={row.request_id}"):
+            self.assertEqual(self.client.get(url).status_code, 404)
+        self.assertEqual(
+            self.client.post(self.correct, dict(self.fields, ticket=token)).status_code, 404
+        )
+        self.assertNotContains(self.client.get("/account/"), "Art supplies")
+        self.assertEqual(self.client.post(self.url, self.fields).status_code, 409)
+        own = self.client.get(self.url).context["ticket"]
+        for evidence in (foreign.pk, row.images.first().file_id, 2**64, "bad"):
+            invalid = dict(self.fields, ticket=own, evidence=[evidence])
+            self.assertEqual(self.client.post(self.url, invalid).status_code, 400)
+        csrf = Client(enforce_csrf_checks=True)
+        csrf.force_login(self.owner)
+        self.assertEqual(csrf.post(self.correct, {"ticket": token}).status_code, 403)
+        self.client.logout()
+        for url in (self.url, self.correct, self.detail):
+            self.assertEqual(self.client.get(url).status_code, 302)
+            self.assertEqual(self.client.post(url, self.fields).status_code, 302)
+        self.assertEqual(Revision.objects.count(), 1)
+
+    def test_invalid_and_failed_save_keep_fields(self):
+        for amount in ("0", "-1", "1.001", "1e3", "92233720368547758.08"):
+            self.assertEqual(
+                self.client.post(
+                    self.url, dict(self.fields, images=picture(), amount=amount)
+                ).status_code,
+                400,
+            )
+        self.event.active = False
+        self.event.save()
+        self.assertEqual(
+            self.client.post(self.url, dict(self.fields, images=picture())).status_code, 400
+        )
+        self.event.active = True
+        self.event.save()
+        bad = picture()
+        bad.write(b"invalid")
+        page = self.client.post(self.url, dict(self.fields, images=bad))
+        self.assertContains(page, "Art supplies", status_code=400)
+        with patch("ledger.storage.os.fsync", side_effect=OSError("disk full")):
+            page = self.client.post(self.url, dict(self.fields, images=picture()))
+        self.assertContains(page, "Save unconfirmed", status_code=503)
+        self.assertNotContains(page, "disk full", status_code=503)
+        self.assertEqual(page.context["ticket"], self.fields["ticket"])
+        self.assertFalse(Request.objects.exists())
+        self.create()

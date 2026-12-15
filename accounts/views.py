@@ -7,9 +7,9 @@ from django.db import DatabaseError
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
-from django.views.decorators.http import require_http_methods, require_safe
+from django.views.decorators.http import require_http_methods
 
-from ledger.models import ReceiptFile, Role
+from ledger.models import Role
 
 from .access import active_grants, change_role, roles
 from .models import User
@@ -127,11 +127,3 @@ def manage_roles(request):
         .order_by("username")
         .only("username", "first_name", "last_name"),
     )
-
-
-@never_cache
-@login_required
-@require_safe
-def account(request):
-    count = ReceiptFile.objects.filter(staged_by=request.user, request=None).count()
-    return portal(request, "account.html", "My reimbursements", count=count)

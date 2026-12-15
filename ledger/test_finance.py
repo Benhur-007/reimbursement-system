@@ -89,6 +89,28 @@ class FinancialTests(PurchaseCase):
         group.status = PaymentStatus.CLOSED
         group.save()
 
+    def test_owner_reads_only_final_allocation_and_shared_reasons(self):
+        row = self.purchase()
+        expense = self.approve(
+            self.review(row),
+            9000,
+            reason="Personal items",
+            event_available_cents=8000,
+            overrun_reason="Private overrun",
+        )
+        group = self.draft(expense)
+        self.client.force_login(self.owner)
+        url = f"/purchases/{row.request_id}/"
+        page = self.client.get(url)
+        self.assertContains(page, "$90.00")
+        self.assertNotContains(page, "Private overrun")
+        self.assertNotContains(page, "$0.00")
+        self.settle(group, 8500, [8500], reason="Delivery excluded")
+        page = self.client.get(url)
+        for text in ("$85.00", "Personal items", "Delivery excluded", "Paid at reduced amount"):
+            self.assertContains(page, text)
+        self.assertNotContains(page, "Private overrun")
+
     def test_unreadable_return_needs_message_but_no_invented_verified_data(self):
         fields = dict(revision=self.purchase(), reviewer=self.other)
         with self.assertRaises(IntegrityError):

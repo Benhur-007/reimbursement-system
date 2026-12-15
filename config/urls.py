@@ -2,6 +2,7 @@ from django.contrib.auth.views import LogoutView
 from django.urls import path
 
 from accounts import views
+from ledger import member
 from ledger.previews import SCREENS, preview
 from ledger.views import download, receipts
 
@@ -16,6 +17,9 @@ urlpatterns = [
     path("", home, name="home"),
     path("login/", views.SignIn.as_view(), name="login"),
     path("logout/", LogoutView.as_view(), name="logout"),
-    path("account/", views.account, name="account"),
+    path("account/", member.account, name="account"),
+    path("purchases/new/", member.purchase, name="purchase"),
+    path("purchases/<int:pk>/", member.tracking, name="tracking"),
+    path("purchases/<int:pk>/correct/", member.purchase, name="correction"),
     path("roles/", views.manage_roles, name="roles"),
 ]

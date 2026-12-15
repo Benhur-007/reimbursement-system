@@ -1,3 +1,5 @@
+import re
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -19,7 +21,10 @@ def limit_body(get_response):
     # Bound multipart input before CSRF middleware parses the request.
     def middleware(request):
         if request.method == "POST":
-            limit = 16_000_000 if request.path_info == "/receipts/" else 128_000
+            upload = re.fullmatch(
+                r"/(?:receipts|purchases/(?:new|[0-9]+/correct))/", request.path_info
+            )
+            limit = 16_000_000 if upload else 128_000
             length = request.META.get("CONTENT_LENGTH") or "0"
             if not length.isdecimal() or len(length) > 10 or int(length) > limit:
                 return render(

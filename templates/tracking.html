@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+{% with row=current_row %}
+<section class="panel stack">
+  <div class="row"><h2>{{ row.purpose }}</h2><span class="tag{% if row.editable %} warning{% endif %}">{{ row.label }}</span></div>
+  <p>{{ row.event.name }} · {{ row.event.term }}<br>Updated {{ row.updated|date:"M j, Y · g:i a" }}</p>
+  <dl class="amounts">
+    <div><dt>Requested</dt><dd>${{ row.amount }}</dd></div>
+    <div><dt>Approved</dt><dd>{% if row.approved %}${{ row.approved }}{% else %}—{% endif %}</dd></div>
+    <div><dt>Reimbursed</dt><dd>{% if row.paid %}${{ row.paid }}{% else %}—{% endif %}</dd></div>
+  </dl>
+  {% if row.editable %}{% include "parts/returned.html" %}
+  {% elif row.request.status == "submitted" %}<p><strong>Next step · Finance review</strong><br>No action needed. Check here for updates.</p>
+  {% elif row.outcome %}<p><strong>{{ row.outcome }}</strong>{% if row.message %}<br>VP decision · {{ row.message }}{% endif %}{% if row.shortfall %}<br>External payment · {{ row.shortfall }}{% endif %}</p>
+  {% else %}<p>{{ row.message|default:"Check here for updates." }}</p>{% endif %}
+</section>
+{% endwith %}
+<section class="panel stack">
+  <h2>Request history</h2>
+  <ol class="timeline">
+    {% for row in rows %}
+    <li>
+      <div class="row"><strong>Revision {{ row.number }} · {% if row.number == 1 %}Submitted{% else %}Resubmitted{% endif %}</strong><small>{{ row.submitted_at|date:"M j, Y · g:i a" }}</small></div>
+      <p>{{ row.purpose }} · ${{ row.amount }}<br>{{ row.event.name }} · {{ row.event.term }} · {{ row.contact }}</p>
+      <div class="actions">{% for image in row.images.all %}<a href="{% url 'download' image.file_id %}" aria-label="Revision {{ row.number }}, download image {{ image.position }}">Image {{ image.position }} ↓</a>{% endfor %}</div>
+      {% if row.was_returned %}<p class="line"><strong>Returned · {{ row.updated|date:"M j, Y · g:i a" }}</strong><br>{{ row.message }}</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+<a href="{% url 'account' %}">← All reimbursements</a>
+{% endblock %}

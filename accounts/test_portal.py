@@ -58,8 +58,9 @@ class PortalTests(TestCase):
             self.assertNotContains(self.client.get("/account/"), "Review queue")
             for screen in ("queue", "verification", "log", "payments", "budgets", "decision"):
                 self.assertEqual(self.client.get(reverse(screen)).status_code, 403)
-            for screen in ("purchase", "tracking", "correction"):
-                self.assertEqual(self.client.get(reverse(screen)).status_code, 200)
+            self.assertEqual(self.client.get(reverse("purchase")).status_code, 200)
+            for name in ("purchase", "tracking", "correction"):
+                self.assertEqual(self.client.get(f"/preview/{name}/").status_code, 404)
 
     def test_expired_vp_is_denied(self):
         future = timezone.now() + timedelta(hours=1)
@@ -207,8 +208,7 @@ class PortalBrowserTests(LiveServerTestCase):
         page.get_by_role("button", name="Store privately").click()
         page.get_by_text("Images stored privately", exact=False).wait_for()
         capture(page, "receipts-mobile")
-        visit(page, "tracking")
-        capture(page, "tracking-mobile")
+        visit(page, "purchase")
 
         page = signin(admin)
         visit(page, "roles")
@@ -229,7 +229,7 @@ class PortalBrowserTests(LiveServerTestCase):
         page = signin(vp)
         for width in (1366, 1024, 768, 390, 320):
             page.set_viewport_size({"width": width, "height": 900})
-            for name in ("account", "receipts", *SCREENS):
+            for name in ("account", "receipts", "purchase", *SCREENS):
                 visit(page, name)
                 if width == 1366 or (width == 390 and name in ("queue", "payments")):
                     capture(page, name if width == 1366 else name + "-mobile")

@@ -10,11 +10,8 @@ from accounts.portal import portal
 
 from .models import Role
 
-# URL name, heading and additional grant required. Empty sets are member pages.
+# URL name, heading and additional grant required.
 SCREENS = {
-    "purchase": ("New purchase", set()),
-    "tracking": ("Request details", set()),
-    "correction": ("Correct a purchase", set()),
     "queue": ("Review queue", FINANCE),
     "verification": ("Verify a receipt", FINANCE),
     "decision": ("VP decision", {Role.VP}),

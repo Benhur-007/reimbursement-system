@@ -204,3 +204,55 @@ dd { text-align: left }
 .brand svg, nav svg { flex: none }
 .example { display: block; font-weight: 400; background: var(--paper); color: #405658;
   border: 1px solid var(--line); border-radius: .5rem; padding: .7rem; margin-top: .35rem }
+
+/* Member workspace */
+.summary {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,12rem),1fr));
+  padding: clamp(1.25rem,3vw,2.5rem); gap: 1.5rem; border-radius: .9rem;
+  color: #e1f4ec; background: var(--pine); font-size: .9rem;
+}
+.summary strong { display: block; color: white; font-size: 2rem; letter-spacing: -.04em }
+.summary div:first-child strong { color: #a4ead3 }
+.summary strong,.purchase-row strong { font-variant-numeric: tabular-nums }
+.purchase-row {
+  display: grid; grid-template-columns: minmax(0,1fr) 10rem minmax(6rem,auto);
+  gap: .7rem; align-items: center; padding-top: 1.15rem; border-top: 1px solid var(--line);
+}
+.purchase-row h3 { margin: .3rem 0 }
+.purchase-row h3 a { text-decoration: none }
+.purchase-row h3 a:hover { text-decoration: underline }
+.purchase-row .tag { justify-self: start }
+.purchase-row strong { text-align: right; font-size: 1.15rem }
+.purchase-row .banner { grid-column: 1 / -1 }
+@container (max-width: 37rem) {
+  .purchase-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr) }
+  .purchase-row > div:first-child { grid-column: 1 / -1 }
+}
+@container (max-width: 17rem) {
+  .purchase-row { grid-template-columns: minmax(0,1fr) }
+  .purchase-row strong { text-align: left }
+}
+.actions,.choice { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem }
+.choice { gap: .55rem; cursor: pointer; min-height: 44px }
+.choice input { width: 1.2rem; min-height: 1.2rem; margin: 0; accent-color: var(--accent) }
+fieldset { min-width: 0; padding: 0; margin: 0; border: 0 }
+legend { font-weight: 600; padding: 0 }
+textarea { border: 1px solid #a5b8b5; color: inherit; resize: vertical }
+.step {
+  display: inline-grid; place-items: center; border-radius: 50%; background: var(--mint);
+  color: var(--accent); width: 1.8rem; height: 1.8rem; margin-right: .6rem; font-size: 1rem;
+}
+.secondary { background: white; color: var(--accent); border-color: var(--accent) }
+.secondary:hover { color: white }
+.timeline .actions { margin-top: .6rem }
+@media (prefers-reduced-motion: no-preference) {
+  button,.button,nav a { transition: background .16s ease, color .16s ease }
+  [role=status]:not(:empty) { animation: appear .22s ease-out }
+  @keyframes appear { from { opacity: 0; transform: translateY(-4px) } }
+}
+#review-summary { color: var(--accent); font-variant-numeric: tabular-nums }
+@media (max-width: 600px) {
+  .summary { grid-template-columns: 1fr 1fr; gap: .75rem; padding: 1.1rem }
+  .summary > div:first-child { grid-column: 1 / -1 }
+  .summary > div:not(:first-child) strong { font-size: 1.5rem }
+}

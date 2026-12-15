@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+{% if previous %}{% include "parts/returned.html" with row=previous %}
+{% else %}<p>One purchase per request. Add all the images for this purchase together.</p>{% endif %}
+{% if not events %}<div class="banner">No events are open for submissions. Ask the local operator to set up an event.</div>{% endif %}
+<form method="post" enctype="multipart/form-data" class="stack">
+  {% csrf_token %}
+  <input type="hidden" name="ticket" value="{{ ticket }}">
+  <div class="columns">
+    <section class="panel stack">
+      <h2><span class="step">1</span>Purchase details</h2>
+      {% include "parts/fields.html" %}
+    </section>
+    <section class="panel stack">
+      <h2><span class="step">2</span>Receipt evidence</h2>
+      <p>Show the merchant, date and full total. Only you and authorized Finance staff can access submitted images.</p>
+      {% if error %}<div role="alert" tabindex="-1" id="upload-error">{{ error }} Check the selection and reselect any new files.</div>{% endif %}
+      {% if files %}
+        <fieldset>
+          <legend>{% if previous %}Keep or replace images{% else %}Choose from private receipts{% endif %}</legend>
+          {% if previous %}<small>Uncheck images to leave them off this revision. Earlier versions stay available.</small>{% endif %}
+          {% for file in files %}
+            <div class="line row">
+              <label class="choice"><input type="checkbox" name="evidence" value="{{ file.pk }}" {% if file.pk|stringformat:"s" in selected %}checked{% endif %}>
+                {% if file.request_id %}Current{% else %}Private{% endif %} · Image {{ file.pk }} · {{ file.image_format }}</label>
+              <a href="{% url 'download' file.pk %}" aria-label="Download image {{ file.pk }}">Download ↓</a>
+            </div>
+          {% endfor %}
+        </fieldset>
+      {% endif %}
+      <div class="upload">
+        <label for="images">Add new images</label>
+        <input id="images" type="file" name="images" accept="image/jpeg,image/png" multiple
+          aria-describedby="limits{% if error %} upload-error{% endif %}" {% if error %}aria-invalid="true"{% endif %}>
+        <small id="limits">1–5 images in total · JPEG or PNG · 5 MB each · 15 MB combined</small>
+      </div>
+      <div id="selection" role="status"></div>
+      {% if form.errors %}<small>Reselect any new files before submitting.</small>{% endif %}
+    </section>
+  </div>
+  <section class="panel stack">
+    <h2><span class="step">3</span>Check and submit</h2>
+    <strong id="review-summary" hidden></strong>
+    <p>Confirm the amount and receipt selection. You can edit a purchase only if it’s returned.{% if not previous %} Adding another purchase carries over only the event and contact email.{% endif %}</p>
+    <div class="actions">
+      {% if events %}
+      <button>{% if previous %}Resubmit for review{% else %}Submit purchase{% endif %} →</button>
+      {% if not previous %}<button class="secondary" name="action" value="another">Submit and add another</button>{% endif %}
+      {% endif %}
+      <a href="{% if previous %}{% url 'tracking' previous.request_id %}{% else %}{% url 'account' %}{% endif %}">Cancel</a>
+    </div>
+  </section>
+</form>
+{% endblock %}
