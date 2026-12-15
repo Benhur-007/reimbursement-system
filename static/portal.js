@@ -14,7 +14,7 @@ if (toggle) {
     expand(!phone.matches);
   }
   toggle.addEventListener("click", () => expand(navigation.hidden));
-  navigation.addEventListener("keydown", event => {
+  toggle.closest("aside").addEventListener("keydown", event => {
     if (event.key === "Escape" && phone.matches) {
       expand(false);
       toggle.focus();
@@ -28,6 +28,11 @@ const picker = document.getElementById("images");
 if (picker) {
   picker.addEventListener("change", () => {
     const files = Array.from(picker.files);
+    if (files.length) {
+      document.getElementById("upload-error")?.remove();
+      picker.removeAttribute("aria-invalid");
+      picker.setAttribute("aria-describedby", "limits");
+    }
     const total = files.reduce((sum, file) => sum + file.size, 0);
     const over = files.length > 5 || total > 15000000 || files.some(file => file.size > 5000000);
     const warning = over ? "Choose up to 5 images, 5 MB each and 15 MB combined." : "";

@@ -183,6 +183,9 @@ class PortalBrowserTests(LiveServerTestCase):
         menu.wait_for(state="visible")
         self.assertFalse(page.locator("#navigation").is_visible())
         menu.press("Enter")
+        menu.press("Escape")
+        self.assertFalse(page.locator("#navigation").is_visible())
+        menu.press("Enter")
         link = page.get_by_role("link", name="Private receipts")
         link.press("Escape")
         self.assertTrue(menu.evaluate("el => el === document.activeElement"))
@@ -197,6 +200,8 @@ class PortalBrowserTests(LiveServerTestCase):
         self.assertEqual(page.locator("input[aria-invalid=true]").count(), 1)
         upload["buffer"] = picture().read()
         files.set_input_files([upload] * 6)
+        self.assertFalse(page.locator("#upload-error, #images[aria-invalid]").count())
+        self.assertEqual(files.get_attribute("aria-describedby"), "limits")
         self.assertFalse(files.evaluate("el => el.validity.valid"))
         files.set_input_files(upload)
         page.get_by_role("button", name="Store privately").click()
@@ -228,6 +233,21 @@ class PortalBrowserTests(LiveServerTestCase):
                 visit(page, name)
                 if width == 1366 or (width == 390 and name in ("queue", "payments")):
                     capture(page, name if width == 1366 else name + "-mobile")
+        visit(page, "decision")
+        self.assertIn("Claimant · Sage Reed", page.inner_text("main"))
+        self.assertIn("Verifier · Rowan Vale", page.inner_text("main"))
+        for name in ("queue", "payments", "budgets", "log", "decision", "verification"):
+            visit(page, name)
+            for width in (320, 900, 1100, 1366):
+                page.set_viewport_size({"width": width, "height": 900})
+                for scale in (125, 150, 200):
+                    page.evaluate("n => document.documentElement.style.fontSize = n+'%'", scale)
+                    clipped = page.evaluate("""() => [...document.querySelectorAll(
+                        'html, aside, .panel, .example, td, tbody th, tfoot th, button, nav a'
+                    )].filter(e => e.clientWidth && e.scrollWidth > e.clientWidth + 1)
+                      .map(e => e.tagName)""")
+                    self.assertEqual(clipped, [], (name, width, scale))
+            page.set_viewport_size({"width": 320, "height": 900})
         visit(page, "payments")
         self.assertEqual(
             page.locator("tfoot td").all_text_contents(), ["$140.00", "$130.00", "$125.00"]
