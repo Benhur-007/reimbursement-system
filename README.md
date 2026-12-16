@@ -2,6 +2,8 @@
 
 An independent learning and portfolio project inspired by Ascend SFU. All users, receipts and financial records are fictional.
 
+**[Try the local portfolio demo](docs/phase-07/README.md)** · Run `scripts/demo` on the configured Mac for six fictional purchases and a guided settlement exercise. Control-C stops the disposable copy. [Verification and remaining risks](docs/phase-07/verification.md) · Independent final QA pending.
+
 Members can submit individual purchases with private evidence, follow their requests and correct returned purchases. See the [member walkthrough](PHASE04A.md) and [Finance review and approval guide](PHASE04B.md). Finance can verify receipts and return requests. VPs can manage budgets and decide verified requests. Finance records external payments and reconciles each purchase in the [payments workspace](PHASE04C.md). The app never transfers money.
 
 On first use, follow [2B setup and provisioning](ACCESS.md#set-up-on-the-configured-mac) to sync the image decoder, migrate the database and create fictional accounts. For earlier checkouts, also see [database setup and recovery](DATABASE.md#local-setup-and-interruption-recovery).

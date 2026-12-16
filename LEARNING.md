@@ -137,3 +137,7 @@ Trace finance_usage in migration 0013. Identify why the reservation stays $130 d
 ## Phase 05 · Follow one wrong digit
 
 Run the [assisted verification exercise](PHASE05.md). Trace a suggested total through the comparison screen, the signed human review and the VP decision. Explain why changing a suggestion cannot reserve funds.
+
+## Phase 07 · Explain the settlement yourself
+
+On the Mac, use the [owner walkthrough](docs/phase-07/README.md). Before correcting the mismatch, predict the available event budget. Follow the payment route in [urls.py](config/urls.py) through [Step.clean and save](ledger/payments.py), [record_payment](ledger/migrations/0015_payments.py), [the follow-up checks](ledger/migrations/0016_payment_checks.py) and [reporting](ledger/reports.py). Explain how a cancelled item, a blank allocation and a confirmed zero differ. Repeat the correction by keyboard. Record your prediction, actual figures and any confusing step. No owner completion recorded.
