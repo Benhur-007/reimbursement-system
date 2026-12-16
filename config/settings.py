@@ -1,5 +1,6 @@
 """Local development only. Read project secrets outside version control."""
 
+import os
 import sys
 from pathlib import Path
 
@@ -129,3 +130,10 @@ CSRF_COOKIE_SAMESITE = "Lax"
 PRIVATE_RECEIPTS = LOCAL / "receipts"
 DATA_UPLOAD_MAX_NUMBER_FILES = 5
 FILE_UPLOAD_MAX_MEMORY_SIZE = 16_000_000
+
+# Trusted server configuration only. The browser cannot select a provider.
+RECEIPT_EXECUTABLE = BASE_DIR / ".local" / "receipt-ocr"
+RECEIPT_PROVIDER = (
+    "ledger.recognition.local_ocr" if os.getenv("RECEIPT_PROVIDER") == "local_ocr" else ""
+)
+RECEIPT_MODEL = os.getenv("RECEIPT_MODEL", "accurate")

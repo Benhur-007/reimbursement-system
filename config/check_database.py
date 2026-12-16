@@ -43,6 +43,7 @@ def check_role(role):
             "django_session",
             "ledger_auditevent",
             "ledger_accesslog",
+            "ledger_analysisattempt",
         }
         if {name for (name,) in writable} != (expected if role == "app" else set()):
             raise RuntimeError(f"Unexpected writable tables for {role}")
@@ -92,7 +93,7 @@ def check_role(role):
             if set(changes) != allowed:
                 raise RuntimeError("Unexpected account or receipt column grants")
             db.execute("SELECT 1 FROM django_migrations LIMIT 0")
-            for table in ("ledger_auditevent", "ledger_accesslog"):
+            for table in ("ledger_auditevent", "ledger_accesslog", "ledger_analysisattempt"):
                 safe = db.execute(
                     """SELECT has_table_privilege(current_user, %s, 'INSERT')
                        AND NOT has_any_column_privilege(current_user, %s, 'UPDATE')

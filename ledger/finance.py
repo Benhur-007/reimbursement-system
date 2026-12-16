@@ -2,6 +2,7 @@
 
 import json
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core import signing
@@ -319,6 +320,7 @@ def verification(request, pk):
         feedback=feedback,
         flags=flags,
         verify=verify,
+        assistance=verify and bool(settings.RECEIPT_PROVIDER),
         decide=decide,
         reopen=reopen,
         event_left=cad(limits.get("event", 0)),

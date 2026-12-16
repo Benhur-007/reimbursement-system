@@ -3,12 +3,14 @@ from django.urls import path
 
 from accounts import views
 from ledger import finance, member
+from ledger.analysis import suggest
 from ledger.payments import payment, payments
 from ledger.views import download, receipts
 
 from .views import asset, home
 
 urlpatterns = [
+    path("finance/requests/<int:pk>/suggest/", suggest, name="suggest"),
     path("finance/payments/", payments, name="payments"),
     path("finance/payments/<int:pk>/", payment, name="payment"),
     path("finance/", finance.queue, name="queue"),

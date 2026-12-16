@@ -105,3 +105,7 @@ The [04B guide](PHASE04B.md) and [database notes](DATABASE.md#phase-04b--ledger-
 ## 04C implementation
 
 [Payment records](PHASE04C.md) supersede earlier payment deferrals. Server-rendered payee selections carry signed expense versions. A payment form carries the group and latest event. The database verifies current versions under locks, including after cancellations and holds. The only new write path is record_payment. See [transaction details](DATABASE.md#phase-04c) and the [editable sequence](Milestone%200B%20-%20Diagrams.md). The browser shows exact provisional reconciliation in cents and Django and PostgreSQL independently enforce final allocation. No payment API or background task is involved.
+
+## Phase 05 · Optional verification draft
+
+The [Finance suggestion endpoint](ledger/analysis.py) checks the signed review state and current authority before analysis and again before returning fields. It passes verified image bytes and the active category list to one configured adapter. No locks span inference. Ledger 0017 records attempt metadata with the ordered image IDs. The private response expires with the page. Only the separate signed verification action writes reviewed values. See the [evaluation guide](PHASE05.md).
