@@ -1,7 +1,6 @@
 import re
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError
 from django.db.models import F, Q
@@ -11,6 +10,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
 from accounts.access import visible_requests
+from accounts.delivery import private_view
 from accounts.portal import portal
 
 from .models import AccessLog, ReceiptFile, ReceiptImage
@@ -48,7 +48,7 @@ def linked_images(user):
 
 
 @never_cache
-@login_required
+@private_view
 @require_http_methods(["GET", "POST"])
 def receipts(request):
     error = None
@@ -56,7 +56,7 @@ def receipts(request):
         try:
             if set(request.FILES) != {"images"}:
                 raise ValidationError("Select receipt images.")
-            stage(request.user, request.FILES.getlist("images"))
+            stage(request.user, request.FILES.getlist("images"), delivery=request.delivery)
         except ValidationError as exc:
             error = exc.messages[0]
         except OSError, DatabaseError:
@@ -86,7 +86,7 @@ def receipts(request):
 
 
 @never_cache
-@login_required
+@private_view
 @require_safe
 def download(request, pk=None, image_pk=None):
     receipt = None

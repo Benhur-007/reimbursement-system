@@ -109,3 +109,7 @@ The [04B guide](PHASE04B.md) and [database notes](DATABASE.md#phase-04b--ledger-
 ## Phase 05 · Optional verification draft
 
 The [Finance suggestion endpoint](ledger/analysis.py) checks the signed review state and current authority before analysis and again before returning fields. It passes verified image bytes and the active category list to one configured adapter. No locks span inference. At delivery, a shared lock coordinates with change_access and a row lock coordinates with session deletion. Recheck the stored login, account authentication hash, exact active Finance grant IDs and signed review state before appending the outcome. Ledger 0017 records attempt metadata with the ordered image IDs. The private response expires with the page. Only the separate signed verification action writes reviewed values. See the [evaluation guide](PHASE05.md).
+
+## Phase 07 · Local verification
+
+[Pending requests](Milestone%200B%20-%20Diagrams.md#7-pending-private-requests) extend the report and OCR boundary to private pages, evidence and changes. The local demonstration will use the existing Python environment, PostgreSQL 17 utilities and loopback server in a fresh temporary directory. Restore checks will use a second disposable cluster and a separate private receipt tree. No dependency, permanent service, production setting or migration change.

@@ -1,19 +1,21 @@
-"""Keep a pending Finance response bound to the login and grants that started it."""
+"""Keep a private response bound to the login and grants that started it."""
+
+from functools import wraps
 
 from django.contrib.auth import BACKEND_SESSION_KEY, HASH_SESSION_KEY, SESSION_KEY, load_backend
+from django.contrib.auth.decorators import login_required
 from django.contrib.sessions.models import Session
 from django.core.exceptions import PermissionDenied
-from django.db import connection
+from django.db import DatabaseError, connection, transaction
+from django.http import HttpResponse
 from django.utils import timezone
 from django.utils.crypto import constant_time_compare
 
 from .access import FINANCE, active_grants
 
 
-def finance_grants(actor):
-    return set(
-        active_grants().filter(account=actor, role__in=FINANCE).values_list("pk", "role")
-    )
+def grants(actor, roles):
+    return set(active_grants().filter(account=actor, role__in=roles).values_list("pk", "role"))
 
 
 def same_login(key, actor, backend):
@@ -33,21 +35,62 @@ def same_login(key, actor, backend):
     )
 
 
-class FinanceDelivery:
+class Delivery:
+    roles = {"admin", *FINANCE}
+
     def __init__(self, request):
         self.actor = request.user
-        self.grants = finance_grants(self.actor)
-        if not self.grants:
-            raise PermissionDenied
+        self.grants = grants(self.actor, self.roles)
         self.session_key = request.session.session_key
         self.backend = request.session[BACKEND_SESSION_KEY]
 
-    def valid(self):
+    def valid(self, *, writing=False):
         """Call inside the final transaction, after slow work has finished."""
         # Serialize with change_access (ledger 0009) and session deletion.
         with connection.cursor() as cursor:
-            cursor.execute("SELECT pg_advisory_xact_lock_shared(362, 2)")
+            if writing:
+                # Finance SQL may hold a grant row that change_access needs.
+                # Never wait on its advisory lock in reverse order.
+                cursor.execute("SELECT pg_try_advisory_xact_lock_shared(362, 2)")
+                if not cursor.fetchone()[0]:
+                    return False
+            else:
+                cursor.execute("SELECT pg_advisory_xact_lock_shared(362, 2)")
         return (
             same_login(self.session_key, self.actor, self.backend)
-            and finance_grants(self.actor) == self.grants
+            and grants(self.actor, self.roles) == self.grants
         )
+
+    def check_write(self):
+        if not self.valid(writing=True):
+            raise PermissionDenied
+
+
+class FinanceDelivery(Delivery):
+    roles = FINANCE
+
+    def __init__(self, request):
+        super().__init__(request)
+        if not self.grants:
+            raise PermissionDenied
+
+
+def private_view(view):
+    @login_required
+    @wraps(view)
+    def checked(request, *args, **kwargs):
+        request.delivery = Delivery(request)
+        response = view(request, *args, **kwargs)
+        # Successful writes already checked inside their transaction.
+        if not response.has_header("Location"):
+            try:
+                with transaction.atomic():
+                    if not request.delivery.valid():
+                        raise PermissionDenied
+            except DatabaseError:
+                return HttpResponse(
+                    "Access check unavailable. Check your records before retrying.", status=503
+                )
+        return response
+
+    return checked

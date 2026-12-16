@@ -387,3 +387,23 @@ stateDiagram-v2
 Closure requires reconciled item amounts. A final zero is a documented outcome. Cancellation instead releases unpaid items for regrouping. Derive each member-facing payment label from the item, never the group total. Test every allowed arrow and the forbidden shortcuts.
 
 **Maintenance rule.** Update affected diagrams with the same change as the feature, verify the matching tests and record any remaining design-only paths in the review.
+
+## 7. Pending private requests
+
+```mermaid
+sequenceDiagram
+    Browser->>Django: Authenticated request
+    Django->>PostgreSQL: Read original session and grant identities
+    Django->>Django: Check ownership and action, prepare response or change
+    opt Financial change
+        Django->>PostgreSQL: Run guarded SQL inside transaction, wait for locks
+    end
+    Django->>PostgreSQL: Recheck login and grants before release or commit
+    alt Invalidated access
+        Django-->>Browser: Discard response or roll back change, deny access
+    else Still authorized
+        Django-->>Browser: Return private response or redirect after commit
+    end
+```
+
+[Delivery checks](accounts/delivery.py) use the session row and role advisory lock. A write holding a grant row fails closed if an administrator already holds the exclusive lock. Waiting in reverse order could deadlock. Reports and OCR compare Finance grants specifically. Access logs record authorized reads by the server, even if delivery is later blocked.

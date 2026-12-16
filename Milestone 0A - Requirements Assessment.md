@@ -94,3 +94,7 @@ A current reviewer or VP may request a draft while verifying someone else's late
 ## Phase 06 · Reporting
 
 Current Finance grants permit [purchase reporting and CSV](docs/phase-06/README.md). After rendering, check the original login and exact Finance grants again. Discard the entire response with HTTP 403 if either changed or expired, even if a new grant gives the same role. Keep self-claims in the ledger totals and restrict their drill-down to member tracking. Use inclusive Vancouver dates on the chosen milestone. Compare current amounts for matching purchases and show their approval and completion activity in the months it occurred. Exclude private details from downloads.
+
+## Phase 07 · Pending requests
+
+Discard private responses if sign-out, expiry or grant replacement invalidates the originating access during processing. Check again inside the transaction before accepting financial changes or new evidence. Open a fresh page after an access change. These checks cannot recall an earlier download or undo a committed action.

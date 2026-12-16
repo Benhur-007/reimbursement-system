@@ -73,7 +73,7 @@ def available(user, previous):
     return ReceiptFile.objects.filter(allowed)
 
 
-def submit(user, previous, key, data, selected, uploads):
+def submit(user, previous, key, data, selected, uploads, *, delivery=None):
     if not user.is_authenticated or not user.is_active:
         raise PermissionDenied
     if not 1 <= len(selected) + len(uploads) <= 5 or len(set(selected)) != len(selected):
@@ -84,7 +84,7 @@ def submit(user, previous, key, data, selected, uploads):
     ):
         raise ValidationError("Choose images from your list.")
     ids = list(map(int, selected))
-    with evidence_transaction() as store, connection.cursor() as cursor:
+    with evidence_transaction(delivery) as store, connection.cursor() as cursor:
         # A simultaneous retry must see the winner before creating private files.
         cursor.execute("SELECT pg_advisory_xact_lock(%s::bigint)", [key.int >> 65])
         saved = Revision.objects.filter(owner=user, submission_key=key).first()
