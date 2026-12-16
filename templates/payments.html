@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block content %}
+<div class="row"><p>Record external payments only. Never enter banking details.</p><a href="{% url 'log' %}">Internal Log →</a></div>
+<section class="stack sheet">
+  <div class="row"><h2>Ready to group</h2><strong>{{ eligible|cad }}</strong></div>
+  {% for batch in batches %}
+  <details class="payment-batch" {% if batch.bound or forloop.first %}open{% endif %}>
+    <summary>{{ batch.owner.username }} · {{ batch.rows|length }} approved expense{{ batch.rows|pluralize }}</summary>
+    <form method="post" class="stack">
+      {% csrf_token %}<input type="hidden" name="ticket" value="{{ batch.ticket }}">
+      <fieldset><legend>Select expenses for this payee</legend>
+      {% for e in batch.rows %}
+        <label class="choice line"><input type="checkbox" name="expense" value="{{ e.pk }}" {% if e.pk|stringformat:"s" in batch.chosen %}checked{% endif %}>
+          <span>E-{{ e.pk }} · {{ e.decision.review.revision.purpose }}<br><small>R-{{ e.request_id }} · {{ e.decision.review.merchant }}</small></span>
+          <strong>{{ e.approved_cents|cad }}</strong></label>
+      {% endfor %}</fieldset>
+      <div class="form-grid">{% include "parts/fields.html" with form=batch.form %}</div>
+      <div><button>Create draft</button></div>
+    </form>
+  </details>
+  {% empty %}<p class="blank">No ungrouped expenses for other members.</p>{% endfor %}
+</section>
+<section class="panel stack"><h2>Payment history</h2>
+{% if groups %}
+<table><caption class="sr">Payment records by creation date</caption>
+<thead><tr><th>Payment</th><th>Method</th><th>Status</th><th class="money">Approved</th><th class="money">Reimbursed</th></tr></thead>
+{% for g in groups %}
+<tbody><tr>
+  <th scope="row"><a href="{% url 'payment' g.pk %}">P-{{ g.pk }} · {{ g.payee.username }} ↗</a><small>{{ g.created_at|date:"M j, Y" }} · {{ g.external_reference|default:"No reference" }}</small></th>
+  <td data-label="Method">{% include "parts/method.html" with group=g %}</td>
+  <td data-label="Status"><span class="tag{% if g.status == 'on_hold' %} warning{% endif %}">{{ g.label }}</span></td>
+  <td class="money" data-label="Approved"><strong>{{ g.approved|cad }}</strong></td>
+  <td class="money" data-label="Reimbursed"><strong>{{ g.confirmed_total_cents|cad }}</strong></td>
+</tr></tbody>
+{% endfor %}</table>
+{% else %}<p>No drafts or payments yet.</p>{% endif %}
+</section>
+{% endblock %}

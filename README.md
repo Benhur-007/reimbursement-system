@@ -2,7 +2,7 @@
 
 An independent learning and portfolio project inspired by Ascend SFU. All users, receipts and financial records are fictional.
 
-Members can submit individual purchases with private evidence, follow their requests and correct returned purchases. See the [member walkthrough](PHASE04A.md) and [Finance review and approval guide](PHASE04B.md). Finance can verify receipts and return requests. VPs can manage budgets and decide verified requests. Payment and settlement screens remain read-only previews. The app never transfers money.
+Members can submit individual purchases with private evidence, follow their requests and correct returned purchases. See the [member walkthrough](PHASE04A.md) and [Finance review and approval guide](PHASE04B.md). Finance can verify receipts and return requests. VPs can manage budgets and decide verified requests. Finance records external payments and reconciles each purchase in the [payments workspace](PHASE04C.md). The app never transfers money.
 
 On first use, follow [2B setup and provisioning](ACCESS.md#set-up-on-the-configured-mac) to sync the image decoder, migrate the database and create fictional accounts. For earlier checkouts, also see [database setup and recovery](DATABASE.md#local-setup-and-interruption-recovery).
 
@@ -20,6 +20,7 @@ Open [the local status page](http://127.0.0.1:8000/) or [sign in](http://127.0.0
 
 ## Project guide
 
+- [Phase 04C payment guide](PHASE04C.md) · [Payment gallery](docs/phase-04c/README.md)
 - [Phase 04B Finance guide](PHASE04B.md) · [Finance gallery](docs/phase-04b/README.md)
 - [Phase 04A member guide](PHASE04A.md)
 - [Product design and research](INTERFACE.md) · [Light and dark screenshot gallery](docs/phase-04a/README.md)

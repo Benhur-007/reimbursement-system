@@ -64,6 +64,7 @@ def check_role(role):
             raise RuntimeError(f"Unexpected function permissions for {role}")
 
         for signature in (
+            "record_payment(bigint,bigint,bigint,text,jsonb)",
             "finance_action(bigint,bigint,bigint,bigint,text,jsonb)",
             "finance_catalog(bigint,text,bigint,jsonb,jsonb)",
             "finance_warnings(bigint,bigint,bigint,bigint)",

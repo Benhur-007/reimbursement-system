@@ -11,6 +11,12 @@ Apply this standard to every phase. Deliver the strongest functional and visual 
 - Prevent avoidable mistakes, preserve valid entries and provide a way back. Keep sensitive actions deliberate. Enforce ownership and permissions on the server.
 - Inspect rendered pages with fictional data in both themes, on desktop and mobile, at enlarged text sizes and with keyboard navigation. Verify focus, reduced motion, empty, success, validation and access-denied states. Check adjacent screens after shared changes. Refresh representative captures in the existing gallery.
 
+## Phase 04C · External payment records
+
+The [payments workspace](docs/phase-04c/README.md) replaces the final preview. Use a separate expense selection for each payee. Keep references, status, original approvals and actuals visible above the current action. An em dash means an amount is unknown. Zero requires evidence. Finance can compare the exact allocation against the confirmed total before saving. A mismatch leaves the payment open. An explicit hold preserves an optional reported total for investigation.
+
+Payment history keeps cancelled groups visible. The Internal Log links each expense to its active or final group. Member status reflects each purchase's own allocation. Private activity notes stay off the member screen. Receipt preview buttons keep focus during loading, success and failure.
+
 ## Phase 04B · Finance workspace
 
 This section supersedes earlier preview descriptions. The [Finance gallery](docs/phase-04b/README.md) covers live role-specific screens. Only Payments preview remains fictional and read-only. The existing theme selector, mobile menu and member workflow stay in place.

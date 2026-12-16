@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.core.exceptions import PermissionDenied
-from django.db import DatabaseError, IntegrityError, connection, transaction
+from django.db import DatabaseError, DataError, IntegrityError, connection, transaction
 from django.db.models import OuterRef
 from django.http import Http404
 from django.shortcuts import redirect, render
@@ -24,6 +24,7 @@ from .models import (
     Category,
     EventBudget,
     FundingSource,
+    GroupItem,
     Revision,
     Role,
 )
@@ -76,12 +77,17 @@ def balances():
 
 
 def call(sql, params):
-    with transaction.atomic(), connection.cursor() as cursor:
-        cursor.execute(sql, params)
-        result = cursor.fetchone()[0]
-        if result == "denied":
-            raise PermissionDenied
-        return result
+    try:
+        with transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute(sql, params)
+            result = cursor.fetchone()[0]
+    except DataError as exc:
+        if getattr(exc.__cause__, "sqlstate", None) == "22003":
+            return "overflow"
+        raise
+    if result == "denied":
+        raise PermissionDenied
+    return result
 
 
 @never_cache
@@ -139,6 +145,7 @@ RESULTS = {
     "reopen": "Reopened for correction.",
 }
 ERRORS = {
+    "overflow": "This change would exceed the supported balance range. No changes were saved.",
     "inactive": "Check the event, category and funding source. They must be active and funding must match the event term.",
     "balance": "Balances changed. Reload and confirm the updated amounts.",
     "amount": "Approval cannot exceed the requested amount.",
@@ -336,10 +343,16 @@ def log(request):
     with connection.cursor() as cursor:
         cursor.execute("SELECT id,paid FROM finance_usage")
         paid = dict(cursor.fetchall())
+
+    active = {
+        i.expense_id: i.group
+        for i in GroupItem.objects.filter(released_at=None).select_related("group")
+    }
     total = 0
     actual = 0
     pending = 0
     for expense in expenses:
+        expense.payment = active.get(expense.pk)
         expense.row = expense.decision.review.revision
         total += expense.approved_cents
         expense.approved = dollars(expense.approved_cents)

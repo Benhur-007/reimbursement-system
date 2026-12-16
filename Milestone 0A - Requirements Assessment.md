@@ -80,3 +80,9 @@ Each successful form gets one stable reference. A retry with the same signed act
 ## 04B acceptance boundary
 
 Finance checks each current image manually. A reviewer or VP can return incomplete evidence without inventing receipt details. Forwarding records merchant, date, subtotal, tax, total, category and warning resolutions. A VP may verify independently and then decide in a separate action. A VP can return, reject or reopen with a member-facing explanation. Reopening leads to correction, never directly to approval. Approval requires a positive amount up to the request, a same-term active fund and confirmation against current balances. A reduction needs a shared explanation and an overrun needs a separate private justification. The Internal Log counts one expense per approval. No payment action is available.
+
+## 04C acceptance boundary
+
+Finance may group only unassigned approvals for one other payee. Draft corrections use cancellation and a fresh selection, preserving the earlier group. Record the external submission reference and supporting evidence. A positive cheque requires receipt before confirmed handoff. Transfers and named alternatives require confirmation. On hold, a reported total can remain unallocated. Resume the original submission after resolving uncertainty. Regroup submitted expenses only with evidence of a stopped and unpaid payment on hold.
+
+Require final evidence, exact allocation and an external reason for each reduced expense. Leave that reason blank when the approved amount is paid in full. A documented final zero closes from hold and cannot be regrouped. Release only the confirmed difference. Preserve the VP approval, earlier messages and all payment events. Record external activity only. Never collect payment credentials or send money.

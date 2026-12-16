@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block heading %}<div class="row"><h1>{{ title }}</h1><a href="{% url 'payments' %}">← Payments</a></div>{% endblock %}
+{% block content %}
+<div class="row"><h2>{{ group.payee.username }} · {% include "parts/method.html" %} {{ group.external_reference }}</h2>
+<span class="tag{% if group.status == 'on_hold' %} warning{% endif %}">{{ stage }}</span></div>
+<section class="panel stack">
+<table><caption class="sr">Expense amounts in CAD</caption>
+<thead><tr><th>Expense</th><th class="money">Requested</th><th class="money">Approved</th><th class="money">Reimbursed</th></tr></thead>
+{% for i in items %}
+<tbody><tr><th scope="row"><a href="{% url 'verification' i.expense.request_id %}">E-{{ i.expense_id }} · {{ i.expense.decision.review.revision.purpose }} ↗</a>
+<small>R-{{ i.expense.request_id }} · {{ i.expense.decision.review.merchant }}</small>{% if i.shortfall_reason %}<small>{{ i.shortfall_reason }}</small>{% endif %}</th>
+<td class="money" data-label="Requested"><strong>{{ i.expense.decision.review.revision.requested_cents|cad }}</strong></td>
+<td class="money" data-label="Approved"><strong>{{ i.expense.approved_cents|cad }}</strong></td>
+<td class="money" data-label="Reimbursed"><strong>{{ i.actual_cents|cad }}</strong></td>
+</tr></tbody>{% endfor %}
+<tfoot><tr><th scope="row">Total (CAD)</th><td class="money" data-label="Requested"><strong>{{ requested|cad }}</strong></td>
+<td class="money" data-label="Approved"><strong>{{ approved|cad }}</strong></td>
+<td class="money" data-label="Reimbursed"><strong>{{ group.confirmed_total_cents|cad }}</strong></td></tr></tfoot>
+</table></section>
+<div class="spread">
+<section class="stack">
+{% if steps %}<p>{{ approved|cad }} reserved. If the outcome or split is uncertain, keep the payment on hold.</p>{% endif %}
+{% for form in steps %}
+<details class="sheet" {% if forloop.first or form.errors %}open{% endif %}><summary>{{ form.label }}</summary>
+<form method="post" class="stack">
+{% csrf_token %}<input type="hidden" name="ticket" value="{{ ticket }}"><input type="hidden" name="op" value="{{ form.op }}">
+{% if form.errors %}<div role="alert" tabindex="-1">{{ form.non_field_errors|default:"Check the highlighted fields." }}</div>{% endif %}
+{% if form.final_zero %}<p>Use zero only for a documented final refusal. Resume first for a positive payment.</p>{% endif %}
+{% for field in form.general %}
+  {% if field.name == 'confirmed' %}
+  <p>Explain each external reduction to the member. Leave the reason blank for payment in full.</p>
+  {% for item,amount,why in form.allocations %}
+  <div class="form-grid line">
+    {% include "parts/payment-field.html" with field=amount %}
+    {% include "parts/payment-field.html" with field=why %}
+  </div>
+  {% endfor %}
+  <output class="blank" data-split hidden></output>
+  {% endif %}
+  {% include "parts/payment-field.html" %}
+{% endfor %}
+<div><button {% if form.op == "cancel" %}class="danger"{% endif %}>{{ form.label }}</button></div>
+</form></details>
+{% empty %}<p class="blank">{% if group.status == 'closed' %}Final amounts recorded. No further payment is due.{% else %}Cancelled. The expenses were released for regrouping.{% endif %}</p>{% endfor %}
+</section>
+<section class="stack sheet"><h2>Activity</h2><ol class="timeline">
+{% for event in events %}<li><strong>{{ event.label }}</strong> · {{ event.actor.username }}<br><small>{{ event.occurred_at|date:"M j, Y · g:i a" }}</small>
+{% if event.status == "on_hold" and event.reported != None %}<p>Reported · {{ event.reported|cad }} (unconfirmed)</p>{% endif %}
+{% if event.evidence_reference %}<p>Evidence · {{ event.evidence_reference }}</p>{% endif %}
+{% if event.reason %}<p>{{ event.reason }}</p>{% endif %}</li>{% endfor %}
+</ol></section></div>
+{% endblock %}

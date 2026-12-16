@@ -208,7 +208,8 @@ function inspectReceipt(section) {
       button.setAttribute("aria-expanded", "false");
       return;
     }
-    button.disabled = true;
+    if (button.ariaBusy === "true") return;
+    button.ariaBusy = "true";
     display.textContent = "Loading receipt…";
     let url;
     try {
@@ -228,7 +229,7 @@ function inspectReceipt(section) {
       display.textContent = "Can’t open this receipt. Check your access or ask for a replacement.";
     } finally {
       if (url) URL.revokeObjectURL(url);
-      button.disabled = false;
+      button.removeAttribute("aria-busy");
     }
   });
 }
@@ -262,4 +263,31 @@ document.addEventListener("DOMContentLoaded", () => {
     project();
   }));
   project();
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  const output = document.querySelector("[data-split]");
+  if (!output) return;
+  const form = output.closest("form");
+  const fields = form.querySelectorAll("[name^='close-paid']");
+  function cents(input) {
+    const parts = /^(\d{1,17})(?:\.(\d{1,2}))?$/.exec(input.value.trim());
+    return parts ? BigInt(parts[1] + (parts[2] || "").padEnd(2, "0")) : null;
+  }
+  function reconcile() {
+    const total = cents(form.elements["close-total"]);
+    const amounts = Array.from(fields, cents);
+    output.hidden = total === null || amounts.includes(null);
+    if (output.hidden) return;
+    const delta = total - amounts.reduce((sum, value) => sum + value, 0n);
+    const digits = (delta < 0n ? -delta : delta).toString().padStart(3, "0");
+    output.classList.toggle("over", delta !== 0n);
+    output.textContent = delta === 0n ? "Allocations match the external total."
+      : "$" + digits.slice(0,-2) + "." + digits.slice(-2) + (delta > 0n ? " left to allocate" : " over the total");
+  }
+  form.addEventListener("input", event => {
+    if (event.target.name !== "close-confirmed") form.elements["close-confirmed"].checked = false;
+    reconcile();
+  });
+  reconcile();
 });

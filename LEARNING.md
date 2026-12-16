@@ -123,3 +123,13 @@ An approval reserves club money. A member has not received it yet. Two events ma
 Predict what happens before refreshing. The new fund balance is $20, so the earlier confirmation must fail. Confirm again with an explanation for the $5 overrun. Check the Internal Log for $55 approved, $55 reserved and $0 reimbursed. The fund has -$5 available. The two event balances are $70 and $75. Sign in as the member and confirm that the overrun explanation is private.
 
 Trace the [shared fund test](ledger/test_workflow.py) to [finance_action](ledger/migrations/0013_finance.py). Find the fund lock and the later balance read. Explain why two approvals on different purchases still have to wait for each other.
+
+## Phase 04C · When does a reservation change?
+
+Use fictional data and different member and Finance accounts. Submit $100 and $40. Approve $90 and $40. Group both expenses and record a cheque requisition. Record $125 on hold with the breakdown unknown. How much remains reserved?
+
+Record receipt and try a handoff of $124 with $85 and $40 allocated. Confirm that nothing closed. Then record the correct $125 with an explanation for the $5 difference. The member should see two distinct reasons on the first purchase, one for the $10 internal reduction and one for the $5 external reduction. The other purchase was paid in full.
+
+Trace finance_usage in migration 0013. Identify why the reservation stays $130 during the hold, why the budget regains $5 exactly once, and why reopening a cancelled draft cannot double the spending. Try the separate $41.60 and $212.48 example and verify the full $254.08.
+
+**Check your allocation.** Enter a reduction reason on the fully paid $40 item. Try to close the group and check that no item was saved. Clear that reason, keep the explanation for the $85 item and retry. Compare the member messages.

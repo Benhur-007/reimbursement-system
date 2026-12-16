@@ -101,3 +101,7 @@ See [local identity and evidence](ACCESS.md) for the implemented permissions, li
 ## 04B implementation
 
 The [04B guide](PHASE04B.md) and [database notes](DATABASE.md#phase-04b--ledger-0013) supersede earlier deferred submission and Finance statements. Django renders signed forms over the existing tables. The database serializes Finance writes and checks grant, revision and balances inside the transaction. Browser projections use integer cents for feedback only. The [editable diagram](Milestone%200B%20-%20Diagrams.md) shows the lock order and retry paths. Payment state diagrams describe future work.
+
+## 04C implementation
+
+[Payment records](PHASE04C.md) supersede earlier payment deferrals. Server-rendered payee selections carry signed expense versions. A payment form carries the group and latest event. The database verifies current versions under locks, including after cancellations and holds. The only new write path is record_payment. See [transaction details](DATABASE.md#phase-04c) and the [editable sequence](Milestone%200B%20-%20Diagrams.md). The browser shows exact provisional reconciliation in cents and Django and PostgreSQL independently enforce final allocation. No payment API or background task is involved.

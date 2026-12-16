@@ -2,7 +2,7 @@
 
 [Requirements](Milestone%200A%20-%20Requirements%20Assessment.md) · [Architecture](Milestone%200B%20-%20Technical%20Architecture.md)
 
-**Design baseline.** These describe the intended system. The [2B checkpoint](ACCESS.md) adds accounts, role management and private evidence to the status page. Section 3 separates the migrated schema from later work. Member submission and correction are live in 04A. Finance review and approval are live in 04B. Payments remain planned. Edit the Mermaid text below in this file. Use a Mermaid-capable Markdown preview or [GitHub’s Markdown viewer](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) when available. The older PNG is an overview only.
+**Design baseline.** These describe the intended system. The [2B checkpoint](ACCESS.md) adds accounts, role management and private evidence to the status page. Section 3 separates the migrated schema from later work. Member submission and correction are live in 04A. Finance review and approval are live in 04B. 04C records external payment outcomes. Edit the Mermaid text below in this file. Use a Mermaid-capable Markdown preview or [GitHub’s Markdown viewer](https://docs.github.com/en/get-started/writing-on-github/working-with-advanced-formatting/creating-diagrams) when available. The older PNG is an overview only.
 
 ## Running foundation · 0C.3
 
@@ -40,7 +40,7 @@ flowchart TD
 
 The server takes the actor from the session. An administrator needs a separate Finance grant for other members' submitted files. Private stages are visible only to their owner. The 04A submission transaction links evidence to a revision.
 
-## Running interface · Phase 04B
+## Running interface · Phase 04C
 
 ```mermaid
 flowchart TD
@@ -68,7 +68,12 @@ flowchart TD
     Grants -->|Finance reviewer or VP| Staff[Review queue, Internal Log and balances]
     Grants -->|VP only| Catalog[Manage budgets, funds and categories]
     Grants -->|Missing required grant| Denied[HTTP 403]
-    Staff --> Preview[Read-only payments preview]
+    Staff --> Draft[Group eligible expenses by payee]
+    Draft --> Payment[Record external milestones and holds]
+    Payment -->|Stopped and unpaid or cancelled draft| Draft
+    Payment -->|Evidence and balanced allocations| Closed[Record final allocations]
+    Closed --> Personal
+    Closed --> Staff
     Staff --> Review[Inspect current evidence on another member’s claim]
     Review -->|Return with reason| Personal
     Review -->|Verify and resolve warnings| Ready[Ready for VP]
@@ -78,7 +83,7 @@ flowchart TD
     Expense --> Staff
 ```
 
-Only payments use the read-only preview handler. A VP may perform both steps on a different member’s purchase. Opening a page never moves a request. See [04B](PHASE04B.md).
+See [04C](PHASE04C.md) for external recording. A VP may perform both steps on a different member’s purchase. Opening a page never moves a request. See [04B](PHASE04B.md).
 
 ### Approval and correction serialization
 
@@ -306,11 +311,14 @@ sequenceDiagram
     P-->>D: Draft with 130 CAD approved
     D-->>F: Show draft and required reference
     F->>D: Record submission and external milestones
-    D->>P: Append payment events
+    D->>P: Lock submission reference, recheck Finance grant, then timestamp and append event
     F->>D: Confirm 125 CAD, allocate 85 and 40, explain reduction
-    D->>P: Lock group and check authority, state and balances
-    alt Evidence missing or sum differs
-        D->>P: Leave allocations open and record hold
+    D->>P: Lock actor and group, check latest event
+    P->>P: Lock sorted events, sources and expenses, recheck grant and payee
+    alt Evidence missing, reason conflicts with allocation or sum differs
+        P-->>D: No closure or allocation changes
+        F->>D: Choose hold if uncertain
+        D->>P: Append reason and optional reported amount
         D-->>F: Show discrepancy for follow-up
     else Confirmed and balanced
         D->>P: Commit allocations, closure and audit together
@@ -350,8 +358,8 @@ stateDiagram-v2
     ChequeReceived --> Closed : Confirm handoff
     Submitted --> OnHold : Refusal or mismatch
     ChequeReceived --> OnHold : Evidence missing
-    OnHold --> Submitted : Resume existing submission
-    OnHold --> ChequeReceived : Cheque verified
+    OnHold --> Submitted : Resume before cheque receipt or other method
+    OnHold --> ChequeReceived : Verify receipt or resume received cheque
     OnHold --> Closed : Confirm final nonpayment
     OnHold --> Cancelled : Confirm stopped and unpaid
     Closed --> [*]
