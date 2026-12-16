@@ -15,24 +15,31 @@ from .access import FINANCE, active_grants
 
 
 def grants(actor, roles):
-    return set(active_grants().filter(account=actor, role__in=roles).values_list("pk", "role"))
+    return {
+        (pk, role): expiry
+        for pk, role, expiry in active_grants()
+        .filter(account=actor, role__in=roles)
+        .values_list("pk", "role", "expires_at")
+    }
 
 
-def same_login(key, actor, backend):
+def login_expiry(key, actor, backend):
     # Lock only for the final delivery decision. Sign-out deletes this DB row.
     session = Session.objects.select_for_update().filter(session_key=key).first()
     if not session or session.expire_date <= timezone.now():
-        return False
+        return None
     data = session.get_decoded()
     if data.get(SESSION_KEY) != str(actor.pk) or data.get(BACKEND_SESSION_KEY) != backend:
-        return False
+        return None
     fresh = load_backend(backend).get_user(actor.pk)
-    return bool(
+    if (
         fresh
         and fresh.is_active
         and constant_time_compare(data.get(HASH_SESSION_KEY, ""), actor.get_session_auth_hash())
         and constant_time_compare(data.get(HASH_SESSION_KEY, ""), fresh.get_session_auth_hash())
-    )
+    ):
+        return session.expire_date
+    return None
 
 
 class Delivery:
@@ -56,10 +63,12 @@ class Delivery:
                     return False
             else:
                 cursor.execute("SELECT pg_advisory_xact_lock_shared(362, 2)")
-        return (
-            same_login(self.session_key, self.actor, self.backend)
-            and grants(self.actor, self.roles) == self.grants
-        )
+        expiry = login_expiry(self.session_key, self.actor, self.backend)
+        if not expiry or grants(self.actor, self.roles) != self.grants:
+            return False
+        # Even the final grant query can wait. Its filter timestamp predates that wait.
+        now = timezone.now()
+        return expiry > now and all(end is None or end > now for end in self.grants.values())
 
     def check_write(self):
         if not self.valid(writing=True):

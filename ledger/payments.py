@@ -305,6 +305,11 @@ def payment(request, pk):
             response = save(request, form, op, form.cleaned_data, pk, state["last"])
             if response:
                 return response
+        if form.is_bound and op == "close":
+            # Preserve allocations after an error, but require fresh confirmation
+            # even when the browser has scripting disabled.
+            form.data = form.data.copy()
+            form.data.pop("close-confirmed", None)
         forms.append(form)
     totals = dict(
         AuditEvent.objects.filter(

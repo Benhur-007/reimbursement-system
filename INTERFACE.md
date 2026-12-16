@@ -137,3 +137,7 @@ Independent QA and Project HQ approved Phase 03. Recheck the authorization matri
 ## Phase 06 · Reports
 
 [Desktop](docs/phase-06/desktop.png) · [Phone](docs/phase-06/phone.png). On small screens the unfiltered report opens with totals first. Expand Filters to narrow the results. Applied filters stay visible after submission. The CSV includes every matching page. Use View purchases to skip the breakdowns.
+
+## Phase 07 · Recovering from a mismatch
+
+[Member overview](docs/phase-07/overview.png) · [Phone allocation error](docs/phase-07/allocation.png). The overview groups **requested** dollars by status. Open the purchase for the actual reimbursement. A failed final payment keeps amounts and reasons, focuses the error and clears the final confirmation even without scripting. Recheck the evidence before confirming. Signing out clears open review images and suggestions in other tabs when BroadcastChannel is available. Close other tabs on a shared Mac.
