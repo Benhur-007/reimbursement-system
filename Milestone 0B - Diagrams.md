@@ -288,20 +288,31 @@ erDiagram
 
 A fork means many and a circle allows zero. Only one unreleased assignment is permitted per expense. Each group permits at most one closed event. Other event statuses may repeat. Closed groups keep their links. Cancelled groups preserve released items. The cheque requisition is a payment group with a cheque method. Amounts stay blank until known.
 
-### Analysis attempts and planned reporting
+### Analysis attempts
 
-Nodes starting with `planned_` do not exist. Report persistence and export tracking remain subject to the reporting checkpoint. Analysis attempts reference a revision and list the ordered image IDs. Drafts are transient.
+Analysis attempts reference a revision and list the ordered image IDs. Drafts are transient.
 
 ```mermaid
 erDiagram
     ledger_revision ||--o{ ledger_analysisattempt : scopes
     ledger_receiptimage }|..o{ ledger_analysisattempt : supplies
     accounts_user ||--o{ ledger_analysisattempt : requested
-    accounts_user ||..o{ planned_financial_report : requests
-    ledger_approvedexpense ||..o{ planned_export_record : tracks
 ```
 
-The remaining sequence and state diagrams describe future application behaviour. The database checks some invariants. There are no workflow endpoints.
+### Phase 06 · Read-only reports
+
+```mermaid
+flowchart LR
+    Grant{Current Finance grant?} -->|No| Denied[Denied]
+    Grant -->|Yes| Purchase[Approved or latest revision per request]
+    Usage[finance_usage] -->|Approval and final actual| Purchase
+    Usage --> Balances[finance_balances]
+    Purchase --> Filter[Dates, status, event, category and charged fund]
+    Filter --> Report[Current totals and monthly activity]
+    Filter --> CSV[One safe CSV row per purchase]
+    Report -->|Own| Member[Member tracking]
+    Report -->|Others| Check[Recheck access to request or payment]
+```
 
 ## 4. Sequence · How does Finance close a reduced payment?
 

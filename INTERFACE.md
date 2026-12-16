@@ -133,3 +133,7 @@ Independent QA and Project HQ approved Phase 03. Recheck the authorization matri
 ## Phase 05 · Comparing suggestions
 
 [Desktop](docs/phase-05/desktop.png) · [Phone in dark mode](docs/phase-05/phone.png). The simulated response misreads the total and omits tax. Read receipts opens the current images, keeps the editable form available and labels each suggestion. Fill empty fields preserves typed values and clears confirmation. Read again replaces only the hints. Without scripting or a provider, use the existing verification form.
+
+## Phase 06 · Reports
+
+[Desktop](docs/phase-06/desktop.png) · [Phone](docs/phase-06/phone.png). On small screens the unfiltered report opens with totals first. Expand Filters to narrow the results. Applied filters stay visible after submission. The CSV includes every matching page. Use View purchases to skip the breakdowns.

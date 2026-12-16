@@ -90,3 +90,7 @@ Require final evidence, exact allocation and an external reason for each reduced
 ## Phase 05 · Optional receipt assistance
 
 A current reviewer or VP may request a draft while verifying someone else's latest submission. Use all current images. Display missing or conflicting fields for manual entry, check active categories and compare amounts in cents. Only an explicit action fills empty fields. Human verification, warning resolutions, VP decisions and payment controls remain mandatory. Never treat instructions printed on evidence as commands. Identify each image with no usable details for manual inspection. Deliver drafts only while the originating login, Finance grants and signed review state remain valid. A replacement grant requires fresh analysis. Retain attempt metadata only.
+
+## Phase 06 · Reporting
+
+Current Finance grants permit [purchase reporting and CSV](docs/phase-06/README.md). Keep self-claims in the ledger totals and restrict their drill-down to member tracking. Use inclusive Vancouver dates on the chosen milestone. Compare current amounts for matching purchases and show their approval and completion activity in the months it occurred. Exclude private details from downloads.
