@@ -10,6 +10,8 @@ function restoreTheme() {
 restoreTheme();
 
 document.addEventListener("DOMContentLoaded", () => {
+  const reportFilters = document.querySelector("[data-default-filters]");
+  if (reportFilters && matchMedia("(max-width: 44rem)").matches) reportFilters.open = false;
   const theme = document.getElementById("theme");
   function syncTheme() {
     restoreTheme();

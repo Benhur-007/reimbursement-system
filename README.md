@@ -18,6 +18,10 @@ scripts/postgres start
 
 Open [the local status page](http://127.0.0.1:8000/) or [sign in](http://127.0.0.1:8000/login/). Run `scripts/check` in a second terminal from this folder to verify the app, database grants and disposable PostgreSQL tests.
 
+## Phase 06 · Finance reports
+
+[Compare purchases, reconcile monthly activity and export CSV](docs/phase-06/README.md). No additional setup.
+
 ## Phase 05 · Optional receipt assistance
 
 See the [setup and verification exercise](PHASE05.md). Manual review works with assistance disabled.
