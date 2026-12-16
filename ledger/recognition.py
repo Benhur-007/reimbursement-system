@@ -4,6 +4,7 @@ import json
 import re
 import subprocess
 from collections import defaultdict
+from dataclasses import dataclass
 
 from django.conf import settings
 
@@ -18,11 +19,12 @@ MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()
 MONTH_DATE = re.compile(r"([a-zA-Z]{3}) (\d{1,2}), (\d{4})")
 
 
-def parse_pages(pages, categories):
+def parse_pages(pages, categories, *, unreadable=None):
     """Accept literal data only. Never sum pages or pick between conflicting values."""
-    found = defaultdict(set)
+    combined = defaultdict(set)
     split_tax = False
-    for page in pages:
+    for position, page in enumerate(pages):
+        found = defaultdict(set)
         if not isinstance(page, list) or any(
             not isinstance(line, str) or len(line) > 500 for line in page
         ):
@@ -56,11 +58,24 @@ def parse_pages(pages, categories):
             for pk, name in categories.items():
                 if name.casefold() == line.casefold():
                     found["category"].add(str(pk))
+        # Ignore headings alone. Preserve conflicts and split tax across pages.
+        evidence = {"date", "subtotal", "tax", "total"} & found.keys()
+        if unreadable is not None and not any(len(found[key]) == 1 for key in evidence):
+            unreadable.append(position)
+        if evidence:
+            for key, values in found.items():
+                combined[key].update(values)
     if split_tax:
-        found.pop("tax", None)
-    if not ({"date", "subtotal", "tax", "total"} & found.keys()):
+        combined.pop("tax", None)
+    if not ({"date", "subtotal", "tax", "total"} & combined.keys()):
         return {}
-    return {key: next(iter(options)) for key, options in found.items() if len(options) == 1}
+    return {key: next(iter(options)) for key, options in combined.items() if len(options) == 1}
+
+
+@dataclass(frozen=True)
+class Recognition:
+    fields: dict[str, str]
+    unreadable: tuple[int, ...]
 
 
 def apple_vision(images, categories, model):
@@ -88,4 +103,6 @@ def apple_vision(images, categories, model):
         raise ValueError from error
     if not isinstance(pages, list) or len(pages) != len(images):
         raise ValueError
-    return parse_pages(pages, categories)
+    unreadable = []
+    fields = parse_pages(pages, categories, unreadable=unreadable)
+    return Recognition(fields, tuple(unreadable))

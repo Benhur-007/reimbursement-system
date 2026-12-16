@@ -121,8 +121,9 @@ flowchart LR
     D -.->|Verified image bytes| A[On-device Apple Vision OCR]
     A -.->|Text lines| L[Local field rules]
     D -.->|Active categories| L
-    L -.->|Draft fields only| D
-    D -.->|Attempt metadata| P
+    L -.->|Draft and unreadable image positions| D
+    D -.->|Recheck session, grants and review| P
+    D -.->|Append final delivery or discard outcome| P
     D -.->|Optional CSV| X[Reporting tools]
 ```
 

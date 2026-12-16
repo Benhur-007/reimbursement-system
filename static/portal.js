@@ -294,6 +294,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
 // A draft is disposable. Only the existing signed Finance form can save a review.
 document.addEventListener("DOMContentLoaded", () => {
+  const logout = document.querySelector(".preferences form");
+  if (logout && "BroadcastChannel" in window) {
+    logout.addEventListener("submit", () => {
+      const channel = new BroadcastChannel("receipt-review");
+      channel.postMessage("logout");
+      channel.close();
+    });
+  }
   const panel = document.querySelector("#assistance");
   if (!panel) return;
   const form = document.querySelector("[value=forward]").form;
@@ -306,6 +314,30 @@ document.addEventListener("DOMContentLoaded", () => {
 
   function update() {
     apply.hidden = !fields.some(key => draft[key] && !form.elements[key].value);
+  }
+  function clearDraft() {
+    draft = {};
+    update();
+    for (const key of fields) {
+      const input = form.elements[key];
+      const id = "suggestion-" + key;
+      document.getElementById(id)?.remove();
+      const refs = (input.getAttribute("aria-describedby") || "").split(/\s+/)
+        .filter(ref => ref && ref !== id);
+      if (refs.length) input.setAttribute("aria-describedby", refs.join(" "));
+      else input.removeAttribute("aria-describedby");
+    }
+  }
+
+  if ("BroadcastChannel" in window) {
+    const channel = new BroadcastChannel("receipt-review");
+    channel.onmessage = event => {
+      if (event.data !== "logout") return;
+      clearDraft();
+      panel.hidden = true;
+      run.disabled = true;
+      channel.close();
+    };
   }
   form.addEventListener("input", event => {
     if (fields.includes(event.target.name)) {
@@ -326,9 +358,7 @@ document.addEventListener("DOMContentLoaded", () => {
   run.addEventListener("click", async () => {
     if (run.ariaBusy === "true") return;
     run.ariaBusy = "true";
-    draft = {};
-    update();
-    form.querySelectorAll(".suggestion").forEach(item => item.remove());
+    clearDraft();
     message.classList.remove("note");
     message.textContent = "Reading this revision… You can keep typing.";
     document.querySelectorAll('[data-inspect] button[aria-expanded="false"]').forEach(b => b.click());
@@ -340,6 +370,7 @@ document.addEventListener("DOMContentLoaded", () => {
       });
       if (!response.ok) throw new Error();
       const result = await response.json();
+      if (run.disabled) return;
       if (result.error) {
         message.textContent = result.error;
         message.classList.add("note");
@@ -362,7 +393,8 @@ document.addEventListener("DOMContentLoaded", () => {
           hint.classList.add("missing");
         }
         hint.textContent = value ? "AI · " + value : "AI · Missing — enter manually";
-        input.setAttribute("aria-describedby", hint.id);
+        const refs = input.getAttribute("aria-describedby");
+        input.setAttribute("aria-describedby", refs ? refs + " " + hint.id : hint.id);
         input.after(hint);
       }
       const notes = result.warnings;
@@ -371,6 +403,7 @@ document.addEventListener("DOMContentLoaded", () => {
       message.textContent = notes.join(" ") || "Compare all six suggestions with the receipt. Your entries stay in place.";
       update();
     } catch {
+      clearDraft();
       message.classList.add("note");
       message.textContent = "Suggestions unavailable. Continue manually or reload to check access and revision.";
     } finally {

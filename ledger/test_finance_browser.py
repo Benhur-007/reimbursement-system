@@ -1,6 +1,7 @@
 import uuid
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event
 from unittest.mock import patch
 
 from django.test import Client, LiveServerTestCase
@@ -17,7 +18,8 @@ from .test_evidence import picture
 
 
 class FinanceJourney(LiveServerTestCase):
-    def test_verify_decide_and_track(self):
+    def setUp(self):
+        super().setUp()
         folder = self.enterContext(TemporaryDirectory())
         self.enterContext(
             self.settings(PRIVATE_RECEIPTS=Path(folder), RECEIPT_PROVIDER=SIMULATED)
@@ -58,6 +60,84 @@ class FinanceJourney(LiveServerTestCase):
                 dict(name=c.key, value=c.value, url=self.live_server_url)
                 for c in client.cookies.values()
             ]
+        self.cookies = cookies
+        self.pk, self.reviewer, self.member, self.vp = pk, reviewer, member, vp
+        self.category = category
+
+    def test_error_descriptions_retry_and_other_tab_logout(self):
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(channel="chrome")
+            context = browser.new_context()
+            context.set_default_timeout(6000)
+            context.add_cookies(self.cookies[self.reviewer])
+            page = context.new_page()
+            page.goto(f"{self.live_server_url}/finance/requests/{self.pk}/")
+            page.locator("[value=forward]").evaluate("button => button.form.noValidate = true")
+            page.locator("[value=forward]").click()
+            page.locator("#id_total_error").wait_for()
+            total = page.locator("#id_total")
+            run = page.locator("#analyze")
+            apply = page.locator("#apply-draft")
+
+            def check_empty():
+                self.assertEqual(total.get_attribute("aria-describedby"), "id_total_error")
+                self.assertEqual(page.locator(".suggestion").count(), 0)
+                self.assertTrue(apply.is_hidden())
+
+            def success():
+                run.click()
+                apply.wait_for()
+                self.assertEqual(
+                    total.get_attribute("aria-describedby").split(),
+                    ["id_total_error", "suggestion-total"],
+                )
+
+            check_empty()
+            success()
+            with patch(SIMULATED, side_effect=TimeoutError):
+                run.click()
+                page.get_by_text("AI timed out", exact=False).wait_for()
+            check_empty()
+            success()
+
+            prior = context.new_page()
+            prior.goto(page.url)
+            prior.locator("#analyze").click()
+            prior.locator("#apply-draft").wait_for()
+            tab = context.new_page()
+            tab.goto(self.live_server_url + "/finance/")
+            tab.locator(".preferences summary").click()
+            started, release = Event(), Event()
+
+            def pending(*args):
+                started.set()
+                if not release.wait(12):
+                    raise TimeoutError
+                return {"merchant": "Withheld"}
+
+            with (
+                patch(SIMULATED, side_effect=pending),
+                page.expect_response("**/suggest/") as response,
+            ):
+                try:
+                    run.click()
+                    self.assertTrue(started.wait(5))
+                    check_empty()
+                    tab.get_by_role("button", name="Sign out").click()
+                    tab.wait_for_url("**/login/")
+                finally:
+                    release.set()
+            self.assertEqual(response.value.status, 403)
+            prior.locator("#assistance").wait_for(state="hidden")
+            self.assertEqual(prior.locator(".suggestion").count(), 0)
+            self.assertTrue(prior.locator("#apply-draft").is_hidden())
+            page.locator("#assistance").wait_for(state="hidden")
+            check_empty()
+            browser.close()
+
+    def test_verify_decide_and_track(self):
+        cookies, pk, category = self.cookies, self.pk, self.category
+        reviewer, member, vp = self.reviewer, self.member, self.vp
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel="chrome")
             errors = []

@@ -4,19 +4,25 @@ from datetime import date
 from time import monotonic
 
 from django.conf import settings
+from django.contrib.auth import BACKEND_SESSION_KEY, HASH_SESSION_KEY, SESSION_KEY, load_backend
 from django.contrib.auth.decorators import login_required
-from django.core.exceptions import ValidationError
-from django.db import DatabaseError
+from django.contrib.sessions.models import Session
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import DatabaseError, connection, transaction
 from django.http import JsonResponse
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare
 from django.utils.module_loading import import_string
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
-from .finance import authorize, original
+from accounts.access import FINANCE, active_grants
+
+from .finance import original
 from .finance_forms import Verification
 from .member import dollars
 from .models import AccessLog, AnalysisAttempt, Category, RequestStatus, Revision
+from .recognition import Recognition
 from .storage import read_verified
 
 FIELDS = ("merchant", "date", "subtotal", "tax", "total", "category")
@@ -85,11 +91,38 @@ def current(pk, actor, record):
     return None
 
 
+def finance_grants(actor):
+    return set(
+        active_grants().filter(account=actor, role__in=FINANCE).values_list("pk", "role")
+    )
+
+
+def same_login(key, actor, backend):
+    # Lock only for the final delivery decision. Sign-out deletes this DB row.
+    session = Session.objects.select_for_update().filter(session_key=key).first()
+    if not session or session.expire_date <= timezone.now():
+        return False
+    data = session.get_decoded()
+    if data.get(SESSION_KEY) != str(actor.pk) or data.get(BACKEND_SESSION_KEY) != backend:
+        return False
+    fresh = load_backend(backend).get_user(actor.pk)
+    return bool(
+        fresh
+        and fresh.is_active
+        and constant_time_compare(data.get(HASH_SESSION_KEY, ""), actor.get_session_auth_hash())
+        and constant_time_compare(data.get(HASH_SESSION_KEY, ""), fresh.get_session_auth_hash())
+    )
+
+
 @never_cache
 @login_required
 @require_POST
 def suggest(request, pk):
-    authorize(request)
+    grants = finance_grants(request.user)
+    if not grants:
+        raise PermissionDenied
+    session_key = request.session.session_key
+    backend = request.session[BACKEND_SESSION_KEY]
     record = original(request).get("record")
     row = current(pk, request.user, record)
     if not row or not settings.RECEIPT_PROVIDER:
@@ -118,8 +151,17 @@ def suggest(request, pk):
         categories = dict(Category.objects.filter(active=True).values_list("pk", "name"))
         attempt.images_sent = len(data)
         raw = provider(data, categories, settings.RECEIPT_MODEL)
-        result = validate_draft(raw, row.requested_cents)
-        attempt.outcome = "unreadable" if "error" in result else "suggested"
+        draft = raw if isinstance(raw, Recognition) else Recognition(raw, ())
+        result = validate_draft(draft.fields, row.requested_cents)
+        for index in draft.unreadable:
+            if type(index) is not int or not 0 <= index < len(images):
+                raise ValueError
+            warning = f"Image {images[index].position} yielded no usable details. Inspect it manually."
+            if "error" in result:
+                result["error"] += " " + warning
+            else:
+                result["warnings"].append(warning)
+        attempt.outcome = "unreadable" if "error" in result else "extracted"
     except TimeoutError:
         attempt.outcome = "timeout"
         result = {"error": "AI timed out. Continue manually or try again."}
@@ -130,10 +172,22 @@ def suggest(request, pk):
         pass
     attempt.duration_ms = round((monotonic() - start) * 1000)
     try:
-        attempt.save(force_insert=True)
+        with transaction.atomic():
+            # Serialize delivery with change_access (ledger 0009), never with OCR.
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_xact_lock_shared(362, 2)")
+            status = 200
+            if (
+                not same_login(session_key, request.user, backend)
+                or finance_grants(request.user) != grants
+            ):
+                attempt.outcome, status = "discarded_auth", 403
+            elif not current(pk, request.user, record):
+                attempt.outcome, status = "discarded_revision", 409
+            elif attempt.outcome == "extracted":
+                attempt.outcome = "delivered"
+            # A single append records the final decision. Never return fields if it fails.
+            attempt.save(force_insert=True)
+            return JsonResponse(result if status == 200 else {}, status=status)
     except DatabaseError:
         return JsonResponse({}, status=503)
-    authorize(request)
-    if not current(pk, request.user, record):
-        return JsonResponse({}, status=409)
-    return JsonResponse(result)
