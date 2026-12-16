@@ -93,4 +93,4 @@ A current reviewer or VP may request a draft while verifying someone else's late
 
 ## Phase 06 · Reporting
 
-Current Finance grants permit [purchase reporting and CSV](docs/phase-06/README.md). Keep self-claims in the ledger totals and restrict their drill-down to member tracking. Use inclusive Vancouver dates on the chosen milestone. Compare current amounts for matching purchases and show their approval and completion activity in the months it occurred. Exclude private details from downloads.
+Current Finance grants permit [purchase reporting and CSV](docs/phase-06/README.md). After rendering, check the original login and exact Finance grants again. Discard the entire response with HTTP 403 if either changed or expired, even if a new grant gives the same role. Keep self-claims in the ledger totals and restrict their drill-down to member tracking. Use inclusive Vancouver dates on the chosen milestone. Compare current amounts for matching purchases and show their approval and completion activity in the months it occurred. Exclude private details from downloads.

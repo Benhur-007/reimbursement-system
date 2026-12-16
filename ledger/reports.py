@@ -7,15 +7,17 @@ from dataclasses import dataclass
 
 from django import forms
 from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 from django.core.paginator import InvalidPage, Paginator
-from django.db import connection
+from django.db import connection, transaction
 from django.http import HttpResponse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
+from accounts.delivery import FinanceDelivery
 from accounts.portal import portal
 
-from .finance import MODELS, authorize
+from .finance import MODELS
 from .member import dollars
 from .models import RequestStatus
 
@@ -272,7 +274,16 @@ def export(rows):
 @login_required
 @require_safe
 def reports(request, download=False):
-    authorize(request)
+    delivery = FinanceDelivery(request)
+    response = build_report(request, download)
+    # HTML and CSV are fully buffered. Discard the entire response on failure.
+    with transaction.atomic():
+        if not delivery.valid():
+            raise PermissionDenied
+        return response
+
+
+def build_report(request, download):
     form = Filters(request.GET)
     context = {}
     if form.is_valid() and download and "page" in request.GET:
@@ -280,9 +291,7 @@ def reports(request, download=False):
     if form.is_valid():
         rows = purchases(form.cleaned_data)
         if download:
-            response = export(rows)
-            authorize(request)
-            return response
+            return export(rows)
         results = list(rows)
         try:
             page = Paginator(results, 25).page(request.GET.get("page", "1"))
@@ -290,7 +299,6 @@ def reports(request, download=False):
             form.add_error(None, "Invalid page. Apply filters again.")
         else:
             context = dict(page=page, **summarize(results))
-    authorize(request)
     return portal(
         request,
         "finance/reports.html",

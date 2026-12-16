@@ -308,8 +308,11 @@ flowchart LR
     Usage[finance_usage] -->|Approval and final actual| Purchase
     Usage --> Balances[finance_balances]
     Purchase --> Filter[Dates, status, event, category and charged fund]
-    Filter --> Report[Current totals and monthly activity]
-    Filter --> CSV[One safe CSV row per purchase]
+    Filter --> Build[Render HTML or finish CSV in memory]
+    Build --> Same{Original login and exact Finance grants still valid?}
+    Same -->|No| Denied
+    Same -->|Yes| Report[Current totals and monthly activity]
+    Same -->|Yes| CSV[One safe CSV row per purchase]
     Report -->|Own| Member[Member tracking]
     Report -->|Others| Check[Recheck access to request or payment]
 ```

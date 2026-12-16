@@ -1,14 +1,17 @@
 import csv
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
-from django.test import TransactionTestCase
+from django.template import Template
+from django.test import Client, TransactionTestCase
 from django.utils import timezone
 
+from accounts.access import change_role
+from accounts.models import User
 from accounts.test_rehash import web_connection
 
-from . import test_finance, test_payments
+from . import reports, test_finance, test_payments
 from .finance import balances
 from .models import ApprovedExpense, FundingSource, GroupItem, RoleGrant
 from .reports import Totals, safe_text
@@ -199,3 +202,104 @@ class Reports(TransactionTestCase):
         self.assertEqual(ctx["total"], Totals(500, 61500))
         self.assertEqual(len(ctx["page"]), 25)
         self.assertEqual(len({row["Request"] for row in self.download(state="pending")}), 500)
+
+
+class ReportDelivery(TransactionTestCase):
+    def setUp(self):
+        self.case = test_payments.Payments()
+        self.case.setUp()
+        self.case.grant.role = "finance"
+        self.case.grant.save(update_fields=["role"])
+        self.admin = User.objects.create_user("admin")
+        RoleGrant.objects.create(account=self.admin, role="admin", granted_by=self.case.owner)
+        self.client.force_login(self.case.other)
+
+    def interrupted(self, path, change):
+        # Interrupt inside the real template or after the first CSV row is written.
+        render = Template._render
+        purchases = reports.purchases
+        called = []
+
+        def during_render(template, context):
+            if template.name == "finance/reports.html":
+                called.append(True)
+                change()
+            return render(template, context)
+
+        def during_export(filters):
+            rows = purchases(filters)
+            yield next(rows)
+            called.append(True)
+            change()
+            yield from rows
+
+        hook = (
+            patch.object(Template, "_render", during_render)
+            if path == SCREEN
+            else patch.object(reports, "purchases", during_export)
+        )
+        with web_connection(), hook:
+            response = self.client.get(path)
+        self.assertEqual(called, [True])
+        self.assertEqual(response.status_code, 403)
+        self.assertNotIn("Content-Disposition", response)
+        self.assertNotIn("text/csv", response["Content-Type"])
+        for text in (
+            "Lantern Workshop",
+            "Student Activities",
+            "Requested CAD",
+            "40.00",
+            f"R-{self.case.b.request_id}",
+            "100.00",
+            "140.00",
+            f"R-{self.case.a.request_id}",
+        ):
+            self.assertNotIn(text.encode(), response.content)
+
+    def revoke(self):
+        change_role(self.admin, revoke_id=self.case.grant.pk, reason="Review ended")
+
+    def test_revoked_while_rendering(self):
+        self.interrupted(SCREEN, self.revoke)
+
+    def test_revoked_during_export(self):
+        self.interrupted(CSV, self.revoke)
+
+    def test_expiry(self):
+        expires = timezone.now() + timedelta(minutes=5)
+        RoleGrant.objects.filter(pk=self.case.grant.pk).update(expires_at=expires)
+        for path in (SCREEN, CSV):
+            with (
+                self.subTest(path=path),
+                patch.object(
+                    timezone, "now", return_value=expires - timedelta(minutes=5)
+                ) as clock,
+            ):
+                self.interrupted(path, lambda: setattr(clock, "return_value", expires))
+
+    def test_sign_out_in_another_tab(self):
+        for path in (SCREEN, CSV):
+            with self.subTest(path=path):
+                self.client.force_login(self.case.other)
+                tab = Client()
+                tab.cookies.update(self.client.cookies)
+
+                def logout(tab=tab):
+                    self.assertEqual(tab.post("/logout/").status_code, 302)
+                    tab.force_login(self.case.other)
+
+                self.interrupted(path, logout)
+
+    def test_replacement_grant_only_allows_fresh_requests(self):
+        def replace():
+            self.revoke()
+            change_role(self.admin, account=self.case.other, role="finance", reason="New term")
+
+        for path in (SCREEN, CSV):
+            with self.subTest(path=path):
+                self.case.grant = RoleGrant.objects.get(
+                    account=self.case.other, revoked_at=None
+                )
+                self.interrupted(path, replace)
+                with web_connection():
+                    self.assertContains(self.client.get(path), "Lantern Workshop")
