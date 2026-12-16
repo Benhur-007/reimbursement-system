@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError
-from django.db.models import OuterRef, Prefetch
+from django.db.models import Max, OuterRef, Prefetch
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -81,6 +81,19 @@ def describe(row):
 def account(request):
     latest = Revision.objects.filter(request_id=OuterRef("request_id")).order_by("-number")
     rows = [describe(row) for row in history(request.user).filter(pk=latest.values("pk")[:1])]
+    active = (
+        GroupItem.objects.filter(
+            group__payee=request.user, expense__request__owner=request.user, released_at=None
+        )
+        .annotate(changed=Max("group__events__occurred_at"))
+        .select_related("expense", "group")
+    )
+    by_request = {item.expense.request_id: item for item in active}
+    for row in rows:
+        item = by_request.get(row.request_id)
+        if item:
+            row.updated = item.changed or item.group.created_at
+            row.label = payment_label(item)
     rows.sort(key=lambda row: (row.editable, row.updated), reverse=True)
     # Only latest, owner-visible revisions contribute to each status subtotal.
     groups = {}
@@ -118,6 +131,23 @@ def owned(request, pk):
     return rows
 
 
+def payment_label(item):
+    if item.group.status == PaymentStatus.CLOSED:
+        if item.actual_cents == 0:
+            return "Closed unpaid"
+        return (
+            "Paid in full"
+            if item.actual_cents == item.expense.approved_cents
+            else "Paid at reduced amount"
+        )
+    return {
+        "draft": "Payment draft",
+        "submitted": "Payment submitted",
+        "on_hold": "Payment on hold",
+        "cheque_received": "Cheque received",
+    }.get(item.group.status, "Approved")
+
+
 @never_cache
 @login_required
 @require_safe
@@ -132,23 +162,32 @@ def tracking(request, pk):
                 expense=expense,
                 released_at=None,
                 group__payee=request.user,
-                group__status=PaymentStatus.CLOSED,
-                actual_cents__isnull=False,
             )
             .select_related("group")
             .first()
         )
-        if item:
+        if item and item.group.status != PaymentStatus.CLOSED:
+            current.progress = {
+                "draft": "Finance is preparing your payment.",
+                "submitted": "Submitted for external payment.",
+                "on_hold": "Finance is checking the payment. The amount is still unconfirmed.",
+                "cheque_received": "Finance received the cheque. Handoff is pending.",
+            }.get(item.group.status)
+            latest = item.group.events.order_by("-pk").first()
+            if latest:
+                current.updated = latest.occurred_at
+        elif item and item.actual_cents is not None:
             current.paid = dollars(item.actual_cents)
             current.shortfall = item.shortfall_reason
             current.updated = item.group.completed_at
-            current.outcome = (
-                "Closed unpaid"
-                if not item.actual_cents
-                else "Paid in full"
-                if item.actual_cents == expense.approved_cents
-                else "Paid at reduced amount"
-            )
+            current.outcome = payment_label(item)
+        if item:
+            current.label = payment_label(item)
+            current.method = {
+                "cheque": "Cheque",
+                "e_transfer": "E-transfer",
+                "other": "Other payment",
+            }[item.group.method]
     return portal(request, "tracking.html", f"Request R-{pk}", current_row=current, rows=rows)
 
 

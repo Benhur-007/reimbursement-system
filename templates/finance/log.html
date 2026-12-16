@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load finance %}
 {% block content %}
+<div class="actions"><a href="{% url 'payments' %}">Manage payments →</a></div>
 {% if expenses %}
 <dl class="totals">
   <div><dt>Approved</dt><dd>${{ total }}</dd></div>
@@ -19,6 +20,7 @@
           E-{{ item.pk }} · {{ item.decision.review.merchant }} ↗</a>
         <small>R-{{ item.request_id }} · {{ item.request.owner.username }} · {{ item.decision.review.category.name }}</small>
         <small>{{ item.approved_at|date:"M j, Y" }} · VP {{ item.decision.decided_by.username }}</small>
+        {% if item.payment and item.request.owner_id != user.pk %}<small><a href="{% url 'payment' item.payment.pk %}">Payment P-{{ item.payment.pk }} ↗</a></small>{% endif %}
       </th>
       <td data-label="Event / funding"><div>{{ item.row.event.name }}<br><small>{{ item.fund.name }} · {{ item.fund.term }}</small></div></td>
       <td data-label="Requested" class="money"><strong>{{ item.row.requested_cents|cad }}</strong></td>

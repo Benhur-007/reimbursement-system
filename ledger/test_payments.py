@@ -254,3 +254,130 @@ class Payments(PurchaseCase):
             -3,
         )
         self.assertFalse(PaymentGroup.objects.exists())
+
+    def test_http_full_transfer_and_history(self):
+        a = self.expense(4160, 4160)
+        b = self.expense(21248, 21248)
+        with web_connection():
+            self.client.force_login(self.other)
+            root = "/finance/payments/"
+            ticket = self.client.get(root).context["batches"][0]["ticket"]
+            draft = dict(
+                ticket=ticket, expense=[a.pk, b.pk], **{f"{self.owner.pk}-method": "e_transfer"}
+            )
+            response = self.client.post(root, draft)
+            self.assertEqual(response.status_code, 302)
+            url = response.url
+            self.assertEqual(self.client.post(root, draft).status_code, 409)
+
+            def step(op, **data):
+                page = self.client.get(url)
+                return self.client.post(
+                    url,
+                    dict(
+                        op=op,
+                        ticket=page.context["ticket"],
+                        **{f"{op}-{k}": v for k, v in data.items()},
+                    ),
+                )
+
+            self.assertEqual(
+                step("submit", reference="ET-1", evidence="Filed").status_code, 302
+            )
+            self.assertEqual(
+                step("hold", reason="Unknown split", reported="254.08").status_code, 302
+            )
+            self.assertContains(self.client.get(url), "Reported · $254.08")
+            self.assertEqual(step("resume", evidence="Verified split").status_code, 302)
+            values = {f"paid{a.pk}": "41.60", f"paid{b.pk}": "212.48"}
+            self.assertContains(
+                step("close", total="254", confirmed=True, evidence="Confirmed", **values),
+                "Allocated",
+                status_code=400,
+            )
+            self.assertEqual(
+                step(
+                    "close", total="254.08", confirmed=True, evidence="Confirmed", **values
+                ).status_code,
+                302,
+            )
+            self.assertContains(self.client.get(url), "$254.08")
+            self.assertContains(self.client.get("/finance/log/"), "$254.08")
+            self.client.force_login(self.owner)
+            self.assertEqual(self.client.get(url).status_code, 403)
+            self.assertContains(self.client.get(f"/purchases/{a.request_id}/"), "Paid in full")
+
+    def test_mixed_payees_and_stale_or_revoked_confirmation(self):
+        from accounts.models import User
+
+        previous = self.owner
+        self.owner = User.objects.create_user("other-payee", email="other@example.test")
+        different = self.expense(6000, 6000)
+        self.owner = previous
+        self.assertEqual(
+            record(
+                self.other,
+                None,
+                None,
+                "draft",
+                expenses={self.a.pk: 0, different.pk: 0},
+                method="cheque",
+            ),
+            -2,
+        )
+        self.assertFalse(PaymentGroup.objects.exists())
+        pk = self.draft("e_transfer")
+        self.submit()
+        last = PaymentEvent.objects.latest("id").pk
+        self.step("hold", reason="Bank delay")
+        self.assertEqual(self.step("resume", evidence="Confirmed"), pk)
+        self.assertEqual(
+            record(
+                self.other,
+                pk,
+                last,
+                "close",
+                total=12500,
+                items=self.items,
+                evidence="Old confirmation",
+                confirmed=True,
+            ),
+            -2,
+        )
+        self.grant.revoked_at = timezone.now()
+        self.grant.revoked_by = self.owner
+        self.grant.save()
+        self.assertEqual(
+            self.step(
+                "close",
+                total=12500,
+                items=self.items,
+                evidence="New confirmation",
+                confirmed=True,
+            ),
+            -1,
+        )
+        self.assertFalse(GroupItem.objects.filter(actual_cents__isnull=False).exists())
+
+    def test_member_hold_and_zero_are_distinct(self):
+        self.draft("e_transfer")
+        self.submit()
+        self.step("hold", reason="Private investigation")
+        self.client.force_login(self.owner)
+        url = f"/purchases/{self.a.request_id}/"
+        self.assertContains(self.client.get("/account/"), "Payment on hold")
+        self.assertNotContains(self.client.get(url), "Private investigation")
+        self.assertNotContains(self.client.get(url), "$0.00")
+        parts = {e.pk: dict(amount=0, reason="Issuer declined") for e in (self.a, self.b)}
+        self.step(
+            "close",
+            confirmed=True,
+            total=0,
+            items=parts,
+            reason="Final refusal",
+            evidence="Case 42",
+        )
+        response = self.client.get(url)
+        for value in ["Closed unpaid", "Issuer declined", "$0.00"]:
+            self.assertContains(response, value)
+        self.assertNotContains(response, "Case 42")

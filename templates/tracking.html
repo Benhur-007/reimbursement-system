@@ -4,7 +4,7 @@
 {% with row=current_row %}
 <section class="stack stub">
   <div class="row"><h2>{{ row.purpose }}</h2><span class="tag{% if row.editable %} warning{% endif %}">{{ row.label }}</span></div>
-  <p>{{ row.event.name }} · {{ row.event.term }}<br>Updated {{ row.updated|date:"M j, Y · g:i a" }}</p>
+  <p>{{ row.event.name }} · {{ row.event.term }}{% if row.method %} · {{ row.method }}{% endif %}<br>Updated {{ row.updated|date:"M j, Y · g:i a" }}</p>
   <dl class="amounts">
     <div><dt>Requested</dt><dd>${{ row.amount }}</dd></div>
     <div><dt>Approved</dt><dd>{% if row.approved %}${{ row.approved }}{% else %}—{% endif %}</dd></div>
@@ -14,8 +14,8 @@
   {% elif row.request.status == "submitted" %}<p>Your purchase is waiting for Finance review. No action needed.</p>
   {% elif row.request.status == "ready_for_vp" %}<p>Finance verified your receipts. The VP will review your request next.</p>
   {% elif row.request.status == "rejected" %}<p><strong>VP decision</strong> · {{ row.message }}</p><p>Contact Finance if you have new information. Only a Finance VP can reopen this request.</p>
-  {% elif row.approved and not row.outcome %}<p><strong>Approved · payment pending</strong>{% if row.message %}<br>VP decision · {{ row.message }}{% endif %}</p>
-  {% elif row.outcome %}<p><strong>{{ row.outcome }}</strong>{% if row.message %}<br>VP decision · {{ row.message }}{% endif %}{% if row.shortfall %}<br>External payment · {{ row.shortfall }}{% endif %}</p>
+  {% elif row.approved and not row.outcome %}<p><strong>Approved · payment pending</strong>{% if row.progress %}<br>{{ row.progress }}{% endif %}{% if row.message %}<br>VP decision · {{ row.message }}{% endif %}</p>
+  {% elif row.outcome %}<p><strong>Payment complete</strong>{% if row.message %}<br>VP decision · {{ row.message }}{% endif %}{% if row.shortfall %}<br>External payment · {{ row.shortfall }}{% endif %}</p>
   {% else %}<p>{{ row.message|default:"Check here for updates." }}</p>{% endif %}
 </section>
 {% endwith %}

@@ -402,3 +402,9 @@ fieldset .line { padding:.55rem .75rem; border-radius:9px; border:1px solid var(
 @container (max-width:19rem) {
   .stages { grid-template-columns:1fr }
 }
+
+.payment-batch { padding:1rem; background:var(--surface); border-radius:12px; box-shadow:var(--lift) }
+.payment-batch .choice strong { margin-left:auto }
+main summary + form { margin-top:1rem }
+.field-confirmed,.field-stopped { flex-direction:row-reverse; align-items:center; justify-content:end }
+.field-confirmed label,.field-stopped label { flex:1 }

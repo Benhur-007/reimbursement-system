@@ -24,6 +24,7 @@ from .models import (
     Category,
     EventBudget,
     FundingSource,
+    GroupItem,
     Revision,
     Role,
 )
@@ -342,10 +343,16 @@ def log(request):
     with connection.cursor() as cursor:
         cursor.execute("SELECT id,paid FROM finance_usage")
         paid = dict(cursor.fetchall())
+
+    active = {
+        i.expense_id: i.group
+        for i in GroupItem.objects.filter(released_at=None).select_related("group")
+    }
     total = 0
     actual = 0
     pending = 0
     for expense in expenses:
+        expense.payment = active.get(expense.pk)
         expense.row = expense.decision.review.revision
         total += expense.approved_cents
         expense.approved = dollars(expense.approved_cents)

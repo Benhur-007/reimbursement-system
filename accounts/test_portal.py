@@ -12,7 +12,6 @@ from playwright.sync_api import sync_playwright
 
 from ledger.browser_checks import inspect_layout
 from ledger.models import AuditEvent, ReceiptFile, Request, Role
-from ledger.previews import SCREENS
 from ledger.test_evidence import picture
 
 from .access import change_role
@@ -36,18 +35,13 @@ class PortalTests(TestCase):
         self.assertContains(self.client.get(reverse("queue")), "Access denied", status_code=403)
         self.assertNotContains(self.client.get("/receipts/"), "Review queue")
 
-    def test_all_previews_require_login_and_deny_writes(self):
-        for screen in SCREENS:
-            self.assertEqual(self.client.get(reverse(screen)).status_code, 302)
-        change_role(self.admin, account=self.member, role=Role.VP, reason="Term")
-        self.client.force_login(self.member)
-        for screen in SCREENS:
-            with self.subTest(screen=screen):
-                url = reverse(screen)
-                page = self.client.get(url)
-                self.assertContains(page, "Design preview")
-                self.assertIn("no-store", page["Cache-Control"])
-                self.assertEqual(self.client.post(url, {"amount": "800"}).status_code, 405)
+    def test_payments_require_login_and_current_selection(self):
+        url = reverse("payments")
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.get("/preview/payments/").status_code, 404)
+        self.assertIn("no-store", self.client.get(url)["Cache-Control"])
+        self.assertEqual(self.client.post(url, {"amount": "800"}).status_code, 409)
         self.assertFalse(Request.objects.exists())
         self.assertFalse(ReceiptFile.objects.exists())
 
@@ -136,10 +130,6 @@ class PortalBrowserTests(LiveServerTestCase):
                 page.evaluate("document.documentElement.scrollWidth <= innerWidth"), name
             )
             self.assertTrue(page.evaluate("document.styleSheets.length > 0"))
-            if name in SCREENS:
-                self.assertEqual(
-                    page.locator("main form, main button, main :enabled").count(), 0
-                )
 
         def capture(page, name):
             inspect_layout(self, page, name)
@@ -300,15 +290,11 @@ class PortalBrowserTests(LiveServerTestCase):
                 "queue",
                 "log",
                 "budgets",
-                *SCREENS,
+                "payments",
             ):
                 visit(page, name)
-                if width == 1366 and name in SCREENS:
+                if width == 1366 and name == "payments":
                     capture(page, name)
                 if name == "queue" and width == 1366:
                     inspect_layout(self, page, "navigation", open_menu=True)
-        visit(page, "payments")
-        self.assertEqual(
-            page.locator("tfoot td").all_text_contents(), ["$140.00", "$130.00", "$125.00"]
-        )
         self.assertEqual(errors, [])
