@@ -38,6 +38,17 @@
     {% if form %}
     {% if verify %}
       <h2>Verify receipts</h2>
+      {% if assistance %}
+      <div id="assistance" hidden data-url="{% url 'suggest' row.request_id %}">
+        <div class="row">
+          <strong>AI suggestions</strong>
+          <button type="button" class="secondary" id="analyze">Read receipts</button>
+        </div>
+        <p>On-device AI reads text (OCR). Local rules suggest fields. You verify each value against the receipt.</p>
+        <p aria-live="polite" id="ai-message"></p>
+        <button type="button" id="apply-draft" hidden>Fill empty fields</button>
+      </div>
+      {% endif %}
       {% if form.category.field.choices|length == 1 %}<p>A VP must <a href="{% url 'budgets' %}">add a category</a> before verification.</p>{% endif %}
     {% else %}
       <div class="row"><h2>VP decision</h2><span>Event available · <strong>{{ event_left }}</strong></span></div>

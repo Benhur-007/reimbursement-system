@@ -129,3 +129,7 @@ Manual check with the restricted web identity on disposable PostgreSQL used the 
 Resume with `git status -sb`, `git log -5 --oneline`, `scripts/postgres status` and `scripts/check`. Run `PORTAL_SCREENSHOTS=1 .venv/bin/python manage.py test accounts.test_portal` separately to reproduce fictional captures in ignored `.local/03/`. Review only selected screenshots before copying them into the gallery. Keep original academic sources, local database files and uploads out of Git.
 
 Independent QA and Project HQ approved Phase 03. Recheck the authorization matrix and evidence isolation before merge. Chrome viewport checks do not cover physical phones, other browser engines, assistive technology or user studies. No deployment, load test or live financial workflow was attempted. See [practice exercises](LEARNING.md).
+
+## Phase 05 · Comparing suggestions
+
+[Desktop](docs/phase-05/desktop.png) · [Phone in dark mode](docs/phase-05/phone.png). The simulated response misreads the total and omits tax. Read receipts opens the current images, keeps the editable form available and labels each suggestion. Fill empty fields preserves typed values and clears confirmation. Read again replaces only the hints. Without scripting or a provider, use the existing verification form.

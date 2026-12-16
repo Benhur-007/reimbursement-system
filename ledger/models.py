@@ -454,3 +454,16 @@ class PaymentEvent(models.Model):
                 name="closure_evidence",
             ),
         ]
+
+
+class AnalysisAttempt(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, models.PROTECT)
+    revision = models.ForeignKey(Revision, models.PROTECT)
+    image_ids = models.JSONField()
+    provider = models.CharField(max_length=40)
+    model = models.CharField(max_length=40)
+    started_at = models.DateTimeField()
+    duration_ms = models.PositiveIntegerField()
+    outcome = models.CharField(max_length=20)
+    images_sent = models.PositiveSmallIntegerField()

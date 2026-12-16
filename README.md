@@ -18,6 +18,10 @@ scripts/postgres start
 
 Open [the local status page](http://127.0.0.1:8000/) or [sign in](http://127.0.0.1:8000/login/). Run `scripts/check` in a second terminal from this folder to verify the app, database grants and disposable PostgreSQL tests.
 
+## Phase 05 · Optional receipt assistance
+
+See the [setup and verification exercise](PHASE05.md). Manual review works with assistance disabled.
+
 ## Phase 04 closed
 
 All three milestones are on main. [PR #5](https://github.com/Benhur-007/reimbursement-system/pull/5) delivered member submissions and corrections, [PR #6](https://github.com/Benhur-007/reimbursement-system/pull/6) added Finance review and approval, and [PR #7](https://github.com/Benhur-007/reimbursement-system/pull/7) completed external payment recording and reconciliation. See the [closure record](PHASE04C.md#phase-04-closure) for the approved commit and verification evidence.
@@ -39,4 +43,4 @@ All three milestones are on main. [PR #5](https://github.com/Benhur-007/reimburs
 - [Git practice](Milestone%200C.2%20-%20Git%20Practice.md)
 - [Development instructions](AGENTS.md)
 
-The approved stack is Python, Django templates, HTML, CSS, JavaScript and PostgreSQL. The manual workflow comes first. Receipt analysis will be optional and subject to human review.
+The approved stack is Python, Django templates, HTML, CSS, JavaScript and PostgreSQL. The manual workflow comes first. Receipt analysis is optional and subject to human review.

@@ -118,8 +118,12 @@ flowchart LR
     B[Member, Finance or admin browser] <-->|Forms and pages| D[Django application]
     D <-->|Financial records and history| P[(PostgreSQL)]
     D <-->|Authorized uploads and reads| R[(Private image files)]
-    D -.->|Fictional images and categories| A[Later AI provider]
-    A -.->|Draft fields or failure| D
+    D -.->|Verified image bytes| A[On-device Apple Vision OCR]
+    A -.->|Text lines| L[Local field rules]
+    D -.->|Active categories| L
+    L -.->|Draft and unreadable image positions| D
+    D -.->|Recheck session, grants and review| P
+    D -.->|Append final delivery or discard outcome| P
     D -.->|Optional CSV| X[Reporting tools]
 ```
 
@@ -284,15 +288,15 @@ erDiagram
 
 A fork means many and a circle allows zero. Only one unreleased assignment is permitted per expense. Each group permits at most one closed event. Other event statuses may repeat. Closed groups keep their links. Cancelled groups preserve released items. The cheque requisition is a payment group with a cheque method. Amounts stay blank until known.
 
-### Planned only · No migrations yet
+### Analysis attempts and planned reporting
 
-The following conceptual links show future work. Nodes starting with `planned_` do not exist. Report persistence and export tracking remain subject to the reporting checkpoint. The later AI design must retain both the revision and the exact image inputs.
+Nodes starting with `planned_` do not exist. Report persistence and export tracking remain subject to the reporting checkpoint. Analysis attempts reference a revision and list the ordered image IDs. Drafts are transient.
 
 ```mermaid
 erDiagram
-    ledger_revision ||..o{ planned_analysis_attempt : scopes
-    ledger_receiptimage ||..o{ planned_analysis_attempt : supplies
-    ledger_category |o..o{ planned_analysis_attempt : suggested
+    ledger_revision ||--o{ ledger_analysisattempt : scopes
+    ledger_receiptimage }|..o{ ledger_analysisattempt : supplies
+    accounts_user ||--o{ ledger_analysisattempt : requested
     accounts_user ||..o{ planned_financial_report : requests
     ledger_approvedexpense ||..o{ planned_export_record : tracks
 ```
