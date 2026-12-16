@@ -118,8 +118,11 @@ flowchart LR
     B[Member, Finance or admin browser] <-->|Forms and pages| D[Django application]
     D <-->|Financial records and history| P[(PostgreSQL)]
     D <-->|Authorized uploads and reads| R[(Private image files)]
-    D -.->|Fictional images and categories| A[Optional receipt adapter]
-    A -.->|Draft fields or failure| D
+    D -.->|Verified image bytes| A[On-device Apple Vision OCR]
+    A -.->|Text lines| L[Local field rules]
+    D -.->|Active categories| L
+    L -.->|Draft fields only| D
+    D -.->|Attempt metadata| P
     D -.->|Optional CSV| X[Reporting tools]
 ```
 

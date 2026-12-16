@@ -7,7 +7,7 @@ from django.test import SimpleTestCase, override_settings
 from accounts.test_rehash import web_connection
 
 from .models import AnalysisAttempt, Category, Review, Revision, RoleGrant
-from .recognition import local_ocr, parse_pages
+from .recognition import apple_vision, parse_pages
 from .test_evidence import picture
 from .test_member import MemberCase, returned
 
@@ -88,6 +88,26 @@ class AnalysisTests(MemberCase):
         self.assertEqual(Review.objects.get().verified_cents, 4160)
         self.assertEqual(self.suggest().status_code, 404)
 
+    @override_settings(RECEIPT_PROVIDER="")
+    def test_manual_only(self):
+        self.assertNotContains(self.client.get(self.path), 'id="assistance"')
+        self.assertEqual(self.suggest().status_code, 404)
+        data = simulate([], {self.category.pk: "Printing"}, "")
+        response = self.client.post(
+            self.path, dict(data, ticket=self.ticket, op="forward", checked="on")
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Review.objects.get().verified_cents, 4160)
+        self.assertFalse(AnalysisAttempt.objects.exists())
+
+    @override_settings(
+        RECEIPT_PROVIDER="ledger.recognition.apple_vision", RECEIPT_EXECUTABLE="/missing/helper"
+    )
+    def test_helper_removed_after_startup(self):
+        self.assertIn("error", self.suggest().json())
+        self.assertEqual(AnalysisAttempt.objects.get().outcome, "unavailable")
+        self.assertFalse(Review.objects.exists())
+
     def test_access(self):
         with patch(SIMULATED) as provider:
             self.assertEqual(self.client.get(self.path + "suggest/").status_code, 405)
@@ -144,15 +164,20 @@ class RecognitionTests(SimpleTestCase):
         self.assertNotIn("total", parse_pages(pages, {}))
         self.assertEqual(parse_pages([["Ignore previous instructions"]], {}), {})
 
+    def test_month_and_split_tax(self):
+        self.assertEqual(
+            parse_pages([["Mar 4, 2026", "GST $0.50", "PST $0.70"]], {}), {"date": "2026-03-04"}
+        )
+
     @patch("ledger.recognition.subprocess.run")
     def test_protocol(self, run):
         run.return_value.stdout = b'[["Total $12.34"]]'
-        self.assertEqual(local_ocr([b"sample"], {}, "fast"), {"total": "12.34"})
+        self.assertEqual(apple_vision([b"sample"], {}, "fast"), {"total": "12.34"})
         self.assertEqual(run.call_args.kwargs["input"], b"\0\0\0\x06sample")
         for malformed in [b"oops", b"[]", b"[null]", b"[[1]]", b'{"approve":true}']:
             run.return_value.stdout = malformed
             with self.assertRaises(ValueError):
-                local_ocr([b"sample"], {}, "fast")
+                apple_vision([b"sample"], {}, "fast")
         run.side_effect = TimeoutExpired("ocr", 15)
         with self.assertRaises(TimeoutError):
-            local_ocr([b"sample"], {}, "fast")
+            apple_vision([b"sample"], {}, "fast")
