@@ -18,6 +18,10 @@ scripts/postgres start
 
 Open [the local status page](http://127.0.0.1:8000/) or [sign in](http://127.0.0.1:8000/login/). Run `scripts/check` in a second terminal from this folder to verify the app, database grants and disposable PostgreSQL tests.
 
+## Phase 04 closed
+
+All three milestones are on main. [PR #5](https://github.com/Benhur-007/reimbursement-system/pull/5) delivered member submissions and corrections, [PR #6](https://github.com/Benhur-007/reimbursement-system/pull/6) added Finance review and approval, and [PR #7](https://github.com/Benhur-007/reimbursement-system/pull/7) completed external payment recording and reconciliation. See the [closure record](PHASE04C.md#phase-04-closure) for the approved commit and verification evidence.
+
 ## Project guide
 
 - [Phase 04C payment guide](PHASE04C.md) · [Payment gallery](docs/phase-04c/README.md)
