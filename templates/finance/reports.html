@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load finance %}
+{% block content %}
+<details open {% if not request.GET %}data-default-filters{% endif %}>
+<summary>Filters{% if not request.GET %} · All purchases{% endif %}</summary>
+<form class="report-filters" method="get" action="{% url 'reports' %}">
+  {% include "parts/fields.html" %}
+  <div class="actions"><button>Apply filters</button><a href="{% url 'reports' %}">Reset</a></div>
+</form>
+</details>
+{% if total.count %}
+<div class="row">
+  <h2>{{ total.count }} purchase{{ total.count|pluralize }} · CAD</h2>
+  <a class="button" href="{% url 'report-csv' %}{% querystring page=None %}">Download CSV ↓</a>
+</div>
+<dl class="totals">
+  <div><dt>Requested</dt><dd>{{ total.requested|cad }}</dd></div>
+  <div><dt>Approved</dt><dd>{{ total.approved|cad }}</dd></div>
+  <div><dt>Reimbursed</dt><dd>{{ total.paid|cad }}</dd></div>
+  <div><dt>Reserved · unpaid</dt><dd>{{ total.reserved|cad }}</dd></div>
+  <div><dt>Internal reductions</dt><dd>{{ total.internal|cad }}</dd></div>
+  <div><dt>External reductions</dt><dd>{{ total.external|cad }}</dd></div>
+</dl>
+<div class="actions"><a href="#records">View purchases ↓</a>{% if form.basis.value != "completed" %}<a href="{% querystring state='open' page=None %}">Approved but unpaid</a><a href="{% querystring state='on_hold' page=None %}">On hold</a>{% endif %}</div>
+<small>Current amounts for all matches. Only approvals count toward reductions. Rejected requests · {{ rejected.count }} ({{ rejected.requested|cad }}). A dash means no recorded value.</small>
+<section class="panel stack">
+  <div class="row"><h2>Spending breakdown</h2><a href="{% url 'budgets' %}">All balances →</a></div>
+  {% for dimension,groups in breakdowns %}
+  <details {% if forloop.first %}open{% endif %}><summary>By {{ dimension|lower }}</summary>
+    <table>
+      <caption class="sr">Selected purchases by {{ dimension|lower }}</caption>
+      <thead><tr><th>{{ dimension }}</th><th class="money">Requested</th><th class="money">Approved</th><th class="money">Reserved</th><th class="money">Reimbursed</th></tr></thead>
+      {% for name,t in groups %}
+      <tbody><tr><th scope="row">{{ name }}<small>{{ t.count }} purchase{{ t.count|pluralize }}</small></th>
+        <td data-label="Requested" class="money">{{ t.requested|cad }}</td>
+        <td data-label="Approved" class="money">{{ t.approved|cad }}</td>
+        <td data-label="Reserved" class="money">{{ t.reserved|cad }}</td>
+        <td data-label="Reimbursed" class="money">{{ t.paid|cad }}</td>
+      </tr></tbody>
+      {% endfor %}
+    </table>
+  </details>
+  {% endfor %}
+</section>
+{% if activity %}
+<section class="panel stack">
+  <h2>Monthly activity</h2>
+  <small>All active months for these purchases, including activity outside the selected dates. Completion releases the full reservation, even for a reduced payment.</small>
+  <table>
+    <caption class="sr">Approvals and final settlements by month</caption>
+    <thead><tr><th>Month</th><th class="money">Approved</th><th class="money">Reimbursed</th><th class="money">External reduction</th><th class="money">Reserved at end</th></tr></thead>
+    {% for month,t in activity %}
+    <tbody><tr><th scope="row">{{ month|date:"M Y" }}</th>
+      <td data-label="Approved" class="money">{{ t.approved|cad }}</td>
+      <td data-label="Reimbursed" class="money">{{ t.paid|cad }}</td>
+      <td data-label="External reduction" class="money">{{ t.external|cad }}</td>
+      <td data-label="Reserved at end" class="money">{{ t.reserved|cad }}</td>
+    </tr></tbody>
+    {% endfor %}
+  </table>
+</section>
+{% endif %}
+<section class="panel stack" id="records">
+  <div class="row"><h2>Purchases · {{ page.start_index }}–{{ page.end_index }} of {{ total.count }}</h2><a href="{% url 'payments' %}">Manage payments →</a></div>
+  <table>
+    <caption class="sr">Purchases by descending request number</caption>
+    <thead><tr><th>Request / status</th><th>Event / category / fund</th><th class="money">Requested</th><th class="money">Approved</th><th class="money">Reimbursed</th></tr></thead>
+    {% for r in page %}
+    <tbody><tr>
+      <th scope="row">
+        {% if r.owner_id == user.pk %}<a href="{% url 'tracking' r.pk %}">{% else %}<a href="{% url 'verification' r.pk %}">{% endif %}R-{{ r.pk }} ↗</a>
+        <small>{{ r.label }}</small>
+        {% if r.payment and r.owner_id != user.pk %}<small><a href="{% url 'payment' r.payment %}">Payment P-{{ r.payment }} ↗</a></small>{% endif %}
+      </th>
+      <td data-label="Event / category / fund"><div>{{ r.event }} · {{ r.term }}<br><small>{{ r.category|default:"—" }} / {{ r.fund|default:"—" }}</small></div></td>
+      <td data-label="Requested" class="money"><div><strong>{{ r.requested|cad }}</strong><br><small>{{ r.submitted|date:"M j, Y" }}</small></div></td>
+      <td data-label="Approved" class="money"><div><strong>{{ r.approved|cad }}</strong><br><small>{{ r.approved_on|date:"M j, Y" }}</small></div></td>
+      <td data-label="Reimbursed" class="money"><div><strong>{{ r.paid|cad }}</strong><br><small>{{ r.completed|date:"M j, Y" }}</small></div></td>
+    </tr></tbody>
+    {% endfor %}
+  </table>
+  {% if page.has_other_pages %}<div class="actions">
+    {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}#records">← Previous</a>{% endif %}
+    Page {{ page.number }} of {{ page.paginator.num_pages }}
+    {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}#records">Next →</a>{% endif %}
+  </div>{% endif %}
+</section>
+{% elif not form.errors %}
+<div class="empty"><h2>No matching purchases</h2><p>Try another date range or <a href="{% url 'reports' %}">clear all filters</a>.</p></div>
+{% endif %}
+{% endblock %}

@@ -414,3 +414,9 @@ main summary + form { margin-top:1rem }
 #assistance button { font-size:.9rem; min-height:2.5rem; padding:.55rem .85rem }
 .suggestion { display:block; margin-top:.35rem; font-weight:560 }
 .suggestion.missing { color:var(--warning) }
+
+.report-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr)); gap:1rem; align-items:end }
+.report-filters .field-event { grid-column:auto }
+.report-filters [role=alert] { grid-column:1/-1 }
+.report-filters .actions { padding-bottom:.15rem }
+.report-filters :is(select,input) { min-height:3.2rem }
