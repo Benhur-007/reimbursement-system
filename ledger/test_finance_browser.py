@@ -1,6 +1,7 @@
 import uuid
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 from django.test import Client, LiveServerTestCase
 from playwright.sync_api import sync_playwright
@@ -10,13 +11,17 @@ from accounts.models import User
 from .browser_checks import inspect_layout
 from .models import Category, EventBudget, FundingSource, RoleGrant
 from .submission import submit
+from .synthetic import receipt
+from .test_analysis import SIMULATED
 from .test_evidence import picture
 
 
 class FinanceJourney(LiveServerTestCase):
     def test_verify_decide_and_track(self):
         folder = self.enterContext(TemporaryDirectory())
-        self.enterContext(self.settings(PRIVATE_RECEIPTS=Path(folder)))
+        self.enterContext(
+            self.settings(PRIVATE_RECEIPTS=Path(folder), RECEIPT_PROVIDER=SIMULATED)
+        )
         member = User.objects.create_user("fern", email="fern@example.test")
         reviewer = User.objects.create_user("rowan")
         vp = User.objects.create_user("sage")
@@ -35,7 +40,7 @@ class FinanceJourney(LiveServerTestCase):
             uuid.uuid4(),
             dict(event=event, amount=4160, purpose="Welcome posters", contact=member.email),
             [],
-            [picture()],
+            [receipt()],
         )
         submit(
             member,
@@ -81,17 +86,50 @@ class FinanceJourney(LiveServerTestCase):
             page.locator("[data-inspect] button").press("Enter")
             page.locator("[data-inspect] img").wait_for()
             page.locator("[data-inspect] button").click()
+            page.emulate_media(reduced_motion="reduce")
+            page.locator("#id_merchant").fill("North Print")
+            page.locator("#id_checked").check()
+            with patch(SIMULATED, side_effect=TimeoutError):
+                page.locator("#analyze").press("Enter")
+                page.get_by_text("AI timed out", exact=False).wait_for()
+            self.assertEqual(page.locator("#id_merchant").input_value(), "North Print")
+            with patch(
+                SIMULATED,
+                return_value=dict(
+                    merchant="North Pr1nt",
+                    date="2026-11-12",
+                    subtotal="40.00",
+                    total="47.60",
+                    category=str(category.pk),
+                ),
+            ):
+                page.locator("#analyze").press("Enter")
+                page.get_by_text("Receipt total differs", exact=False).wait_for()
+            page.locator("[data-inspect] img").wait_for()
+            page.locator("#apply-draft").press("Enter")
+            self.assertFalse(page.locator("#id_checked").is_checked())
+            self.assertEqual(page.locator("#id_merchant").input_value(), "North Print")
+            self.assertEqual(page.locator("#id_total").input_value(), "47.60")
+            self.assertEqual(page.locator("#id_tax").input_value(), "")
+            inspect_layout(self, page, "ai-review")
+            # A fresh page discards the AI draft. Check the original manual path too.
+            manual = visit(reviewer, f"/finance/requests/{pk}/")
+            self.assertEqual(manual.locator("#id_total").input_value(), "")
             for name, value in dict(
-                merchant="Mountain Print",
-                date="2026-12-02",
+                merchant="North Print",
+                date="2026-11-12",
                 subtotal="40.00",
                 tax="1.60",
                 total="41.60",
             ).items():
-                page.locator("#id_" + name).fill(value)
-            page.locator("#id_category").select_option(str(category.pk))
+                manual.locator("#id_" + name).fill(value)
+            manual.locator("#id_category").select_option(str(category.pk))
+            manual.locator("#id_checked").check()
+            inspect_layout(self, manual, "b-verify")
+            manual.close()
+            page.locator("#id_tax").fill("1.60")
+            page.locator("#id_total").fill("41.60")
             page.locator("#id_checked").check()
-            inspect_layout(self, page, "b-verify")
             page.locator("[value=forward]").click()
             page.wait_for_url("**/finance/")
             page = visit(vp, "/finance/?stage=vp")

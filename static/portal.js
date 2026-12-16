@@ -291,3 +291,91 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   reconcile();
 });
+
+// A draft is disposable. Only the existing signed Finance form can save a review.
+document.addEventListener("DOMContentLoaded", () => {
+  const panel = document.querySelector("#assistance");
+  if (!panel) return;
+  const form = document.querySelector("[value=forward]").form;
+  const run = panel.querySelector("#analyze");
+  const apply = panel.querySelector("#apply-draft");
+  const message = panel.querySelector("#ai-message");
+  const fields = ["merchant", "date", "subtotal", "tax", "total", "category"];
+  let draft = {};
+  panel.hidden = false;
+
+  function update() {
+    apply.hidden = !fields.some(key => draft[key] && !form.elements[key].value);
+  }
+  form.addEventListener("input", event => {
+    if (fields.includes(event.target.name)) {
+      form.elements.checked.checked = false;
+      update();
+    }
+  });
+  apply.addEventListener("click", () => {
+    for (const key of fields) {
+      const input = form.elements[key];
+      if (draft[key] && !input.value) input.value = draft[key];
+    }
+    form.elements.checked.checked = false;
+    update();
+    form.elements.merchant.focus();
+  });
+
+  run.addEventListener("click", async () => {
+    if (run.ariaBusy === "true") return;
+    run.ariaBusy = "true";
+    draft = {};
+    update();
+    form.querySelectorAll(".suggestion").forEach(item => item.remove());
+    message.classList.remove("note");
+    message.textContent = "Reading this revision… You can keep typing.";
+    document.querySelectorAll('[data-inspect] button[aria-expanded="false"]').forEach(b => b.click());
+    try {
+      const body = new URLSearchParams();
+      for (const key of ["ticket", "csrfmiddlewaretoken"]) body.set(key, form.elements[key].value);
+      const response = await fetch(panel.dataset.url, {
+        method: "POST", body, redirect: "error", signal: AbortSignal.timeout(20000)
+      });
+      if (!response.ok) throw new Error();
+      const result = await response.json();
+      if (result.error) {
+        message.textContent = result.error;
+        message.classList.add("note");
+        return;
+      }
+      draft = result.fields;
+      let missing = 0;
+      for (const key of fields) {
+        const input = form.elements[key];
+        const hint = document.createElement("small");
+        hint.className = "suggestion";
+        hint.id = "suggestion-" + key;
+        let value = draft[key];
+        if (key === "category" && value) {
+          value = Array.from(input.options).find(o => o.value === value)?.text;
+          if (!value) delete draft[key];
+        }
+        if (!value) {
+          missing++;
+          hint.classList.add("missing");
+        }
+        hint.textContent = value ? "AI · " + value : "AI · Missing — enter manually";
+        input.setAttribute("aria-describedby", hint.id);
+        input.after(hint);
+      }
+      const notes = result.warnings;
+      if (missing) notes.push("Some fields are missing. Check each image.");
+      message.classList.toggle("note", notes.length > 0);
+      message.textContent = notes.join(" ") || "Compare all six suggestions with the receipt. Your entries stay in place.";
+      update();
+    } catch {
+      message.classList.add("note");
+      message.textContent = "Suggestions unavailable. Continue manually or reload to check access and revision.";
+    } finally {
+      run.removeAttribute("aria-busy");
+      run.textContent = "Read again";
+    }
+  });
+});

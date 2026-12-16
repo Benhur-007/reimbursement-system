@@ -133,3 +133,7 @@ Record receipt and try a handoff of $124 with $85 and $40 allocated. Confirm tha
 Trace finance_usage in migration 0013. Identify why the reservation stays $130 during the hold, why the budget regains $5 exactly once, and why reopening a cancelled draft cannot double the spending. Try the separate $41.60 and $212.48 example and verify the full $254.08.
 
 **Check your allocation.** Enter a reduction reason on the fully paid $40 item. Try to close the group and check that no item was saved. Clear that reason, keep the explanation for the $85 item and retry. Compare the member messages.
+
+## Phase 05 · Follow one wrong digit
+
+Run the [assisted verification exercise](PHASE05.md). Trace a suggested total through the comparison screen, the signed human review and the VP decision. Explain why changing a suggestion cannot reserve funds.
