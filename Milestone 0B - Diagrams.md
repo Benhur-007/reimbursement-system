@@ -311,11 +311,11 @@ sequenceDiagram
     P-->>D: Draft with 130 CAD approved
     D-->>F: Show draft and required reference
     F->>D: Record submission and external milestones
-    D->>P: Append payment events
+    D->>P: Lock submission reference, recheck Finance grant, then timestamp and append event
     F->>D: Confirm 125 CAD, allocate 85 and 40, explain reduction
     D->>P: Lock actor and group, check latest event
     P->>P: Lock sorted events, sources and expenses, recheck grant and payee
-    alt Evidence missing or sum differs
+    alt Evidence missing, reason conflicts with allocation or sum differs
         P-->>D: No closure or allocation changes
         F->>D: Choose hold if uncertain
         D->>P: Append reason and optional reported amount

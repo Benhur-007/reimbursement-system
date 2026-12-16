@@ -131,3 +131,5 @@ Use fictional data and different member and Finance accounts. Submit $100 and $4
 Record receipt and try a handoff of $124 with $85 and $40 allocated. Confirm that nothing closed. Then record the correct $125 with an explanation for the $5 difference. The member should see two distinct reasons on the first purchase, one for the $10 internal reduction and one for the $5 external reduction. The other purchase was paid in full.
 
 Trace finance_usage in migration 0013. Identify why the reservation stays $130 during the hold, why the budget regains $5 exactly once, and why reopening a cancelled draft cannot double the spending. Try the separate $41.60 and $212.48 example and verify the full $254.08.
+
+**Check your allocation.** Enter a reduction reason on the fully paid $40 item. Try to close the group and check that no item was saved. Clear that reason, keep the explanation for the $85 item and retry. Compare the member messages.

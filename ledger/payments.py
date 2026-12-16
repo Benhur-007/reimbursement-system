@@ -152,6 +152,8 @@ class Step(forms.Form):
                     self.add_error(paid.name, "Exceeds approval.")
                 if amount < item.expense.approved_cents and not reason:
                     self.add_error(why.name, "Explain this shortfall to the member.")
+                if amount == item.expense.approved_cents and reason:
+                    self.add_error(why.name, "Leave the reason blank for a full reimbursement.")
                 parts[item.expense_id] = dict(amount=amount, reason=reason)
             data["items"] = parts
             allocated = sum(p["amount"] for p in parts.values())

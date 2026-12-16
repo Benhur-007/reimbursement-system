@@ -1,7 +1,9 @@
 import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from time import monotonic, sleep
 
-from django.db import transaction
+from django.db import IntegrityError, connection, transaction
 from django.utils import timezone
 
 from accounts.test_rehash import web_connection
@@ -17,6 +19,7 @@ from .models import (
     RoleGrant,
 )
 from .scenarios import PurchaseCase
+from .test_permissions import connect_as
 from .test_workflow import action, race
 
 
@@ -381,3 +384,101 @@ class Payments(PurchaseCase):
         for value in ["Closed unpaid", "Issuer declined", "$0.00"]:
             self.assertContains(response, value)
         self.assertNotContains(response, "Case 42")
+
+    def blocked_submission(self, expires=False):
+        group = self.draft()
+        last = PaymentEvent.objects.get().pk
+        with connect_as("app") as app, ThreadPoolExecutor(max_workers=1) as worker:
+            if expires:
+                self.grant.expires_at = timezone.now() + timedelta(seconds=1)
+                self.grant.save()
+            with transaction.atomic(), connection.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_xact_lock(363,hashtext('chequecr-1'))")
+                future = worker.submit(
+                    app.execute,
+                    "SELECT record_payment(%s,%s,%s,'submit',%s)",
+                    [
+                        self.other.pk,
+                        group,
+                        last,
+                        json.dumps(dict(reference="CR-1", evidence="Filed")),
+                    ],
+                )
+                deadline = monotonic() + 5
+                while True:
+                    cursor.execute(
+                        "SELECT pg_backend_pid()=ANY(pg_blocking_pids(%s)),clock_timestamp()",
+                        [app.info.backend_pid],
+                    )
+                    blocked, stamp = cursor.fetchone()
+                    if blocked and (not expires or stamp >= self.grant.expires_at):
+                        break
+                    self.assertLess(
+                        monotonic(), deadline, "Submission did not wait on the reference"
+                    )
+                    sleep(0.01)
+            return future.result(timeout=5).fetchone()[0], stamp
+
+    def test_expiry_while_waiting_for_reference(self):
+        result, _ = self.blocked_submission(expires=True)
+        self.assertEqual(result, -1)
+        group = PaymentGroup.objects.get()
+        self.assertEqual(group.status, "draft")
+        self.assertIsNone(group.requisition_number)
+        self.assertEqual(group.external_reference, "")
+        self.assertEqual(group.events.count(), 1)
+        self.assertEqual(AuditEvent.objects.filter(target_type="payment_event").count(), 2)
+
+    def test_submission_timestamp_after_reference_wait(self):
+        result, stamp = self.blocked_submission()
+        event = PaymentEvent.objects.get(status="submitted")
+        self.assertEqual(result, event.group_id)
+        self.assertGreater(event.occurred_at, stamp)
+        self.assertEqual(
+            AuditEvent.objects.filter(
+                target_type="payment_event", target_id=event.pk, occurred_at=event.occurred_at
+            ).count(),
+            2,
+        )
+
+    def test_full_allocation_rejects_shortfall_reason(self):
+        group = self.draft("e_transfer")
+        self.submit()
+        url = f"/finance/payments/{group}/"
+        self.client.force_login(self.other)
+        with web_connection():
+            data = {
+                "ticket": self.client.get(url).context["ticket"],
+                "op": "close",
+                "close-total": "125",
+                "close-evidence": "Confirmation",
+                "close-confirmed": "on",
+                f"close-paid{self.a.pk}": "85",
+                f"close-why{self.a.pk}": "External limit",
+                f"close-paid{self.b.pk}": "40",
+                f"close-why{self.b.pk}": "Declined",
+            }
+            response = self.client.post(url, data)
+            self.assertContains(response, "Leave the reason blank", status_code=400)
+            self.assertTrue(response.context["steps"][0].has_error(f"why{self.b.pk}"))
+            self.items[self.b.pk]["reason"] = "Declined"
+            self.assertEqual(
+                self.step(
+                    "close",
+                    total=12500,
+                    confirmed=True,
+                    items=self.items,
+                    evidence="Confirmation",
+                ),
+                -4,
+            )
+            self.assertFalse(GroupItem.objects.filter(actual_cents__isnull=False).exists())
+            self.assertFalse(PaymentEvent.objects.filter(status="closed").exists())
+            data[f"close-why{self.b.pk}"] = " "
+            self.assertEqual(self.client.post(url, data).status_code, 302)
+            self.assertEqual(self.b.groupitem_set.get().shortfall_reason, "")
+
+    def test_table_rejects_shortfall_reason_on_full_allocation(self):
+        self.draft()
+        with self.assertRaisesMessage(IntegrityError, "Full reimbursement"):
+            self.b.groupitem_set.update(actual_cents=4000, shortfall_reason="Declined")
