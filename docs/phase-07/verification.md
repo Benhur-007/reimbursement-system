@@ -23,3 +23,9 @@ Local Codex checks on the configured Mac, starting from `e05c4ee`. Independent f
 One loopback run after the initial delivery fix, before the final expiry and confirmation refinements. Django development server, 500 fictional requests, 204 approvals, 10 distinct member sessions starting together, 15 status reads each. Median **225 ms**, p95 **370 ms**, maximum **402 ms**. All 150 met the three-second target. These are HTTP timings without page painting.
 
 Ten sequential reads per route gave median times of 49 ms for member overview, 95 ms for the queue, 62 ms for review, 109 ms for payments, 34 ms for payment detail, 51 ms for reports and 58 ms for CSV including parsing all 500 rows. The queue and payment lists render all matching records. Reports scan the ledger and buffer results. Profile those paths first if volume grows. No sustained load or production capacity estimate.
+
+## PR #10 · Temporary grants
+
+At `3843679`, [14 cases](../../ledger/test_delivery.py) exposed receipt bytes, listings, the administrator directory or privileged navigation when a grant appeared after capture and vanished before validation. The corrected views limit queries and navigation to the starting roles. Tests use real grants and revocations with a simulated clock for expiry. A separate two-connection check kept the new grant active. The paused download returned 404, a fresh request returned 200 and revocation restored 404.
+
+After correction, 54 focused tests and the single full `scripts/check` run of 152 tests passed. Both `scripts/check-bootstrap` and `scripts/demo check` passed. Independent targeted re-verification remains pending.

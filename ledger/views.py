@@ -41,9 +41,9 @@ def limit_body(get_response):
     return middleware
 
 
-def linked_images(user):
+def linked_images(delivery):
     return ReceiptImage.objects.filter(
-        revision__request__in=visible_requests(user), file__request=F("revision__request")
+        revision__request__in=visible_requests(delivery), file__request=F("revision__request")
     )
 
 
@@ -78,7 +78,7 @@ def receipts(request):
         "Private receipts",
         error=error,
         staged=ReceiptFile.objects.filter(staged_by=request.user, request=None).order_by("id"),
-        linked=linked_images(request.user)
+        linked=linked_images(request.delivery)
         .select_related("revision")
         .order_by("revision__request_id", "revision__number", "position"),
         status=400 if error else 200,
@@ -93,7 +93,7 @@ def download(request, pk=None, image_pk=None):
     filename = "receipt"
     if image_pk is not None and image_pk <= 2**63 - 1:
         image = (
-            linked_images(request.user)
+            linked_images(request.delivery)
             .select_related("revision", "file")
             .filter(pk=image_pk)
             .first()
@@ -106,7 +106,7 @@ def download(request, pk=None, image_pk=None):
             ReceiptFile.objects.filter(pk=pk)
             .filter(
                 Q(staged_by=request.user, request=None)
-                | Q(pk__in=linked_images(request.user).values("file_id"))
+                | Q(pk__in=linked_images(request.delivery).values("file_id"))
             )
             .first()
         )

@@ -97,4 +97,4 @@ Current Finance grants permit [purchase reporting and CSV](docs/phase-06/README.
 
 ## Phase 07 · Pending requests
 
-Discard private responses if sign-out, expiry or grant replacement invalidates the originating access during processing. Check again inside the transaction before accepting financial changes or new evidence. Open a fresh page after an access change. These checks cannot recall an earlier download or undo a committed action.
+Use only the roles captured at the start of a private request to select data, authorize actions and show links. A new grant requires a new request, even if that grant disappears before delivery. Discard private responses if sign-out, expiry or grant replacement invalidates the originating access during processing. Check again inside the transaction before accepting financial changes or new evidence. Open a fresh page after an access change. These checks cannot recall an earlier download or undo a committed action.

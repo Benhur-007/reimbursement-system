@@ -23,10 +23,11 @@ def roles(user):
     return set(active_grants().filter(account=user).values_list("role", flat=True))
 
 
-def visible_requests(user):
+def visible_requests(delivery):
+    user = delivery.actor
     if not user.is_authenticated or not user.is_active:
         return Request.objects.none()
-    if roles(user) & FINANCE:
+    if delivery.allowed_roles & FINANCE:
         return Request.objects.all()
     return Request.objects.filter(owner=user, owner__is_active=True)
 

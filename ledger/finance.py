@@ -35,7 +35,7 @@ from .templatetags.finance import cad
 
 
 def authorize(request, vp_only=False):
-    grants = {role for _, role in request.delivery.grants}
+    grants = request.delivery.allowed_roles
     if not grants & FINANCE or vp_only and Role.VP not in grants:
         raise PermissionDenied
     return Role.VP in grants

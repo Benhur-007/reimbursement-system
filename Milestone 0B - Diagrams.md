@@ -394,7 +394,8 @@ Closure requires reconciled item amounts. A final zero is a documented outcome. 
 sequenceDiagram
     Browser->>Django: Authenticated request
     Django->>PostgreSQL: Read original session and grant identities
-    Django->>Django: Check ownership and action, prepare response or change
+    Django->>Django: Limit data, actions and navigation to original roles and ownership
+    Note over Django,PostgreSQL: Later grants cannot expand this request
     opt Financial change
         Django->>PostgreSQL: Run guarded SQL inside transaction, wait for locks
     end
@@ -406,4 +407,4 @@ sequenceDiagram
     end
 ```
 
-[Delivery checks](accounts/delivery.py) use the session row and role advisory lock. A write holding a grant row fails closed if an administrator already holds the exclusive lock. Waiting in reverse order could deadlock. Reports and OCR compare Finance grants specifically. Access logs record authorized reads by the server, even if delivery is later blocked.
+[Delivery checks](accounts/delivery.py) use the session row and role advisory lock. A write holding a grant row fails closed if an administrator already holds the exclusive lock. Waiting in reverse order could deadlock. Reports use the shared private view check, including administrator navigation. OCR checks Finance grants specifically. Access logs record authorized reads by the server, even if delivery is later blocked.

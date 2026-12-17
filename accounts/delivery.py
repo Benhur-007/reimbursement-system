@@ -43,11 +43,14 @@ def login_expiry(key, actor, backend):
 
 
 class Delivery:
-    roles = {"admin", *FINANCE}
+    scope = {"admin", *FINANCE}
 
     def __init__(self, request):
         self.actor = request.user
-        self.grants = grants(self.actor, self.roles)
+        self.grants = grants(self.actor, self.scope)
+        # Only the starting grants can authorize reads, writes or navigation.
+        # A later grant can disappear again before valid() runs.
+        self.allowed_roles = frozenset(role for _, role in self.grants)
         self.session_key = request.session.session_key
         self.backend = request.session[BACKEND_SESSION_KEY]
 
@@ -64,7 +67,7 @@ class Delivery:
             else:
                 cursor.execute("SELECT pg_advisory_xact_lock_shared(362, 2)")
         expiry = login_expiry(self.session_key, self.actor, self.backend)
-        if not expiry or grants(self.actor, self.roles) != self.grants:
+        if not expiry or grants(self.actor, self.scope) != self.grants:
             return False
         # Even the final grant query can wait. Its filter timestamp predates that wait.
         now = timezone.now()
@@ -76,7 +79,7 @@ class Delivery:
 
 
 class FinanceDelivery(Delivery):
-    roles = FINANCE
+    scope = FINANCE
 
     def __init__(self, request):
         super().__init__(request)
