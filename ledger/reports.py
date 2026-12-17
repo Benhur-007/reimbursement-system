@@ -6,18 +6,16 @@ from collections import defaultdict, namedtuple
 from dataclasses import dataclass
 
 from django import forms
-from django.contrib.auth.decorators import login_required
-from django.core.exceptions import PermissionDenied
 from django.core.paginator import InvalidPage, Paginator
-from django.db import connection, transaction
+from django.db import connection
 from django.http import HttpResponse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_safe
 
-from accounts.delivery import FinanceDelivery
+from accounts.delivery import private_view
 from accounts.portal import portal
 
-from .finance import MODELS
+from .finance import MODELS, authorize
 from .member import dollars
 from .models import RequestStatus
 
@@ -271,19 +269,11 @@ def export(rows):
 
 
 @never_cache
-@login_required
+@private_view
 @require_safe
 def reports(request, download=False):
-    delivery = FinanceDelivery(request)
-    response = build_report(request, download)
-    # HTML and CSV are fully buffered. Discard the entire response on failure.
-    with transaction.atomic():
-        if not delivery.valid():
-            raise PermissionDenied
-        return response
-
-
-def build_report(request, download):
+    authorize(request)
+    # Both HTML and CSV are buffered for private_view's final delivery check.
     form = Filters(request.GET)
     context = {}
     if form.is_valid() and download and "page" in request.GET:

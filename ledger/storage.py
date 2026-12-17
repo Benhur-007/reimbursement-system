@@ -86,13 +86,13 @@ def private_path(key):
     return root / key.hex
 
 
-def stage(user, uploads):
-    with evidence_transaction() as store:
+def stage(user, uploads, *, delivery=None):
+    with evidence_transaction(delivery) as store:
         store(user, uploads)
 
 
 @contextmanager
-def evidence_transaction():
+def evidence_transaction(delivery=None):
     """Keep new paths for cleanup until the whole purchase has committed."""
     created = []
 
@@ -132,6 +132,8 @@ def evidence_transaction():
     try:
         with transaction.atomic(durable=True):
             yield store
+            if delivery:
+                delivery.check_write()
     except Exception:
         # A connection loss during COMMIT is ambiguous. Preserve anything we cannot disprove.
         for key, path in created:

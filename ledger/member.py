@@ -1,7 +1,6 @@
 """Authenticated owner-only pages, including when the member also works in Finance."""
 
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.db import DatabaseError
 from django.db.models import Max, OuterRef, Prefetch
@@ -11,6 +10,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
+from accounts.delivery import private_view
 from accounts.portal import portal
 
 from .models import (
@@ -76,7 +76,7 @@ def describe(row):
 
 
 @never_cache
-@login_required
+@private_view
 @require_safe
 def account(request):
     latest = Revision.objects.filter(request_id=OuterRef("request_id")).order_by("-number")
@@ -149,7 +149,7 @@ def payment_label(item):
 
 
 @never_cache
-@login_required
+@private_view
 @require_safe
 def tracking(request, pk):
     rows = owned(request, pk)
@@ -214,7 +214,7 @@ def confirmation(request, pk, created, another):
 
 
 @never_cache
-@login_required
+@private_view
 @require_http_methods(["GET", "POST"])
 def purchase(request, pk=None):
     user = request.user
@@ -269,6 +269,7 @@ def purchase(request, pk=None):
                     form.cleaned_data,
                     selected,
                     request.FILES.getlist("images"),
+                    delivery=request.delivery,
                 )
             except Conflict:
                 return conflict(request)

@@ -6,7 +6,6 @@ from itertools import groupby
 from django import forms
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import DatabaseError, IntegrityError
 from django.db.models import Max
@@ -15,6 +14,7 @@ from django.shortcuts import redirect
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from accounts.delivery import private_view
 from accounts.portal import portal
 
 from .finance import authorize, call, failure, original, sign
@@ -169,6 +169,7 @@ def save(request, form, op, data, pk=None, last=None):
         result = call(
             "SELECT record_payment(%s,%s,%s,%s,%s)",
             [request.user.pk, pk, last, op, json.dumps(data)],
+            delivery=request.delivery,
         )
     except IntegrityError:
         form.add_error(
@@ -194,7 +195,7 @@ def save(request, form, op, data, pk=None, last=None):
 
 
 @never_cache
-@login_required
+@private_view
 @require_http_methods(["GET", "POST"])
 def payments(request):
     authorize(request)
@@ -273,7 +274,7 @@ def payments(request):
 
 
 @never_cache
-@login_required
+@private_view
 @require_http_methods(["GET", "POST"])
 def payment(request, pk):
     authorize(request)
@@ -304,6 +305,11 @@ def payment(request, pk):
             response = save(request, form, op, form.cleaned_data, pk, state["last"])
             if response:
                 return response
+        if form.is_bound and op == "close":
+            # Preserve allocations after an error, but require fresh confirmation
+            # even when the browser has scripting disabled.
+            form.data = form.data.copy()
+            form.data.pop("close-confirmed", None)
         forms.append(form)
     totals = dict(
         AuditEvent.objects.filter(

@@ -1,17 +1,17 @@
 from django import forms
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import PermissionDenied
-from django.db import DatabaseError
+from django.db import DatabaseError, connection, transaction
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from accounts.delivery import private_view
 from ledger.models import Role
 
-from .access import active_grants, change_role, roles
+from .access import active_grants, change_role
 from .models import User
 from .portal import portal
 from .throttle import LoginThrottle
@@ -70,10 +70,10 @@ class RevokeForm(forms.Form):
 
 
 @never_cache
-@login_required
+@private_view
 @require_http_methods(["GET", "POST"])
 def manage_roles(request):
-    if Role.ADMIN not in roles(request.user):
+    if Role.ADMIN not in request.delivery.allowed_roles:
         raise PermissionDenied
     revoking = request.method == "POST" and "revoke_id" in request.POST
     granting = request.method == "POST" and not revoking
@@ -87,7 +87,10 @@ def manage_roles(request):
         form = RevokeForm(request.POST) if revoking else grant_form
         if form.is_valid():
             try:
-                change_role(request.user, **form.cleaned_data)
+                with transaction.atomic(), connection.cursor() as cursor:
+                    cursor.execute("SELECT pg_advisory_xact_lock(362, 2)")
+                    request.delivery.check_write()
+                    change_role(request.user, **form.cleaned_data)
             except DatabaseError:
                 return render(
                     request,
@@ -99,8 +102,8 @@ def manage_roles(request):
                     status=503,
                 )
             except PermissionDenied:
-                if Role.ADMIN not in roles(request.user):
-                    raise
+                # Only a starting administrator reaches this form. The private
+                # view revalidates access before releasing even an error page.
                 problem = (
                     "Access unchanged. Check that the role is active and another permanent "
                     "administrator will remain."

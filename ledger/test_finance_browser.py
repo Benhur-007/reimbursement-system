@@ -102,6 +102,8 @@ class FinanceJourney(LiveServerTestCase):
 
             prior = context.new_page()
             prior.goto(page.url)
+            prior.locator("[data-inspect] button").press("Enter")
+            prior.locator("[data-inspect] img").wait_for()
             prior.locator("#analyze").click()
             prior.locator("#apply-draft").wait_for()
             tab = context.new_page()
@@ -128,6 +130,7 @@ class FinanceJourney(LiveServerTestCase):
                 finally:
                     release.set()
             self.assertEqual(response.value.status, 403)
+            prior.get_by_text("Signed out. Sign in again to view receipts.").wait_for()
             prior.locator("#assistance").wait_for(state="hidden")
             self.assertEqual(prior.locator(".suggestion").count(), 0)
             self.assertTrue(prior.locator("#apply-draft").is_hidden())

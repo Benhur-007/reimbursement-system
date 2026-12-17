@@ -4,7 +4,6 @@ import json
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
 from django.core import signing
 from django.core.exceptions import PermissionDenied
 from django.db import DatabaseError, DataError, IntegrityError, connection, transaction
@@ -14,7 +13,8 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_safe
 
-from accounts.access import FINANCE, roles
+from accounts.access import FINANCE
+from accounts.delivery import private_view
 from accounts.portal import portal
 
 from .finance_forms import CATALOG, Approval, Catalog, Feedback, Verification, note
@@ -35,7 +35,7 @@ from .templatetags.finance import cad
 
 
 def authorize(request, vp_only=False):
-    grants = roles(request.user)
+    grants = request.delivery.allowed_roles
     if not grants & FINANCE or vp_only and Role.VP not in grants:
         raise PermissionDenied
     return Role.VP in grants
@@ -77,11 +77,13 @@ def balances():
         return {(kind, pk): list(map(int, amounts)) for kind, pk, *amounts in cursor}
 
 
-def call(sql, params):
+def call(sql, params, *, delivery=None):
     try:
         with transaction.atomic(), connection.cursor() as cursor:
             cursor.execute(sql, params)
             result = cursor.fetchone()[0]
+            if delivery:
+                delivery.check_write()
     except DataError as exc:
         if getattr(exc.__cause__, "sqlstate", None) == "22003":
             return "overflow"
@@ -92,7 +94,7 @@ def call(sql, params):
 
 
 @never_cache
-@login_required
+@private_view
 @require_safe
 def queue(request):
     authorize(request)
@@ -158,7 +160,7 @@ ERRORS = {
 
 
 @never_cache
-@login_required
+@private_view
 @require_http_methods(["GET", "POST"])
 def verification(request, pk):
     vp = authorize(request)
@@ -286,6 +288,7 @@ def verification(request, pk):
                             op,
                             json.dumps(clean, default=str),
                         ],
+                        delivery=request.delivery,
                     )
                 except OSError:
                     selected.add_error(
@@ -331,7 +334,7 @@ def verification(request, pk):
 
 
 @never_cache
-@login_required
+@private_view
 @require_safe
 def log(request):
     authorize(request)
@@ -379,7 +382,7 @@ MODELS = {"event": EventBudget, "fund": FundingSource, "category": Category}
 
 
 @never_cache
-@login_required
+@private_view
 @require_safe
 def budgets(request):
     authorize(request)
@@ -417,7 +420,7 @@ def budgets(request):
 
 
 @never_cache
-@login_required
+@private_view
 @require_http_methods(["GET", "POST"])
 def catalog(request, kind, pk=None):
     authorize(request, True)
@@ -445,6 +448,7 @@ def catalog(request, kind, pk=None):
                         json.dumps(current) if current else None,
                         json.dumps(form.cleaned_data),
                     ],
+                    delivery=request.delivery,
                 )
             except IntegrityError:
                 form.add_error(None, "Check for a duplicate name or a different funding term.")

@@ -1,3 +1,3 @@
 {% extends "error.html" %}
-{% block content %}{% with heading="Access denied" guidance="You don’t have permission to do that. If you need access, contact your club administrator." %}{{ block.super }}{% endwith %}{% endblock %}
+{% block content %}{% with heading="Access denied" guidance="Your session or permissions may have changed. Return to the portal and check your access before retrying. Contact your club administrator if you still need help." %}{{ block.super }}{% endwith %}{% endblock %}
 {% block title %}Access denied{% endblock %}

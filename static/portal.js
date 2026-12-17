@@ -224,6 +224,7 @@ function inspectReceipt(section) {
       url = URL.createObjectURL(await response.blob());
       image.src = url;
       await image.decode();
+      if (button.disabled) return;
       display.replaceChildren(image);
       button.textContent = label.replace("View", "Hide");
       button.setAttribute("aria-expanded", "true");
@@ -303,6 +304,17 @@ document.addEventListener("DOMContentLoaded", () => {
       channel.postMessage("logout");
       channel.close();
     });
+  }
+  if ("BroadcastChannel" in window && document.querySelector("[data-inspect]")) {
+    const previews = new BroadcastChannel("receipt-review");
+    previews.onmessage = event => {
+      if (event.data !== "logout") return;
+      document.querySelectorAll("[data-inspect]").forEach(section => {
+        section.querySelector("button").disabled = true;
+        section.replaceChildren("Signed out. Sign in again to view receipts.");
+      });
+      previews.close();
+    };
   }
   const panel = document.querySelector("#assistance");
   if (!panel) return;

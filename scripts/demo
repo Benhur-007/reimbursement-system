@@ -1,0 +1,68 @@
+#!/bin/bash
+# A fresh local installation per run. Never reuse a checkout's keys or database.
+set -euo pipefail
+umask 077
+cd "$(dirname "$0")/.."
+case "${1:-serve}" in
+  serve|check) mode="${1:-serve}" ;;
+  *) echo "Usage: scripts/demo [check]" >&2; exit 2 ;;
+esac
+export PG_BIN="${PG_BIN:-$PWD/.local/Postgres.app/Contents/Versions/17/bin}"
+python="$PWD/.venv/bin/python"
+work="$(mktemp -d /private/tmp/reimburse-demo.XXXXXXXX)"
+cleanup() {
+    for site in "$work"/{live,restore}; do
+        if [[ -f "$site/.local/pgdata/postmaster.pid" ]]; then
+            (cd "$site" && scripts/postgres stop) || return 1
+        fi
+    done
+    "$python" -c 'import shutil,sys; shutil.rmtree(sys.argv[1])' "$work"
+}
+trap cleanup EXIT
+trap 'exit 130' INT TERM
+echo "Disposable demo in $work"
+mkdir "$work/live"
+git ls-files -z accounts config ledger static templates manage.py scripts/postgres |
+    tar -cf - --null -T - | tar -xf - -C "$work/live"
+cp scripts/portfolio.py "$work/live/"
+cd "$work/live"
+# Browser cookies otherwise overlap the normal development site across ports.
+cat >> config/settings.py <<'PY'
+SESSION_COOKIE_NAME = "portfolio_session"
+CSRF_COOKIE_NAME = "portfolio_csrf"
+PY
+export DJANGO_SETTINGS_MODULE=config.settings RECEIPT_PROVIDER=off
+scripts/postgres init > "$work/init.log"
+"$python" manage.py migrate --noinput --verbosity 0
+"$python" -m config.check_database
+"$python" portfolio.py "$mode"
+if [[ "$mode" == serve ]]; then
+    echo "Open http://127.0.0.1:8070/login/ · fern (member), rowan (reviewer), sage (VP)"
+    "$python" manage.py runserver 127.0.0.1:8070 --noreload
+else
+    # No writers or web server running during either copy.
+    snapshot() {
+        "$python" portfolio.py fingerprint
+        PGPASSWORD="$(cat .local/keys/owner)" "$PG_BIN/psql" -XAt -h "$PWD/.local/socket" \
+            -p 5432 -U foundation_owner -d foundation_dev -v ON_ERROR_STOP=1 \
+            -c "SELECT sequencename, last_value FROM pg_sequences WHERE schemaname='public' ORDER BY 1"
+    }
+    snapshot > "$work/before"
+    PGPASSWORD="$(cat .local/keys/admin)" "$PG_BIN/pg_dump" -Fc -h "$PWD/.local/socket" \
+        -p 5432 -U local_admin -d foundation_dev -f "$work/db.dump"
+    cp -R .local/receipts "$work/evidence"
+    scripts/postgres stop
+    mkdir "$work/restore"
+    cp -R config accounts ledger templates static scripts manage.py portfolio.py "$work/restore/"
+    cd "$work/restore"
+    scripts/postgres init > "$work/restore.log"
+    PGPASSWORD="$(cat .local/keys/admin)" "$PG_BIN/pg_restore" --exit-on-error --single-transaction \
+        -h "$PWD/.local/socket" -p 5432 -U local_admin -d foundation_dev "$work/db.dump"
+    cp -R "$work/evidence" .local/receipts
+    "$python" -m config.check_database
+    "$python" manage.py migrate --check
+    snapshot > "$work/after"
+    "$python" portfolio.py verify
+    cmp "$work/before" "$work/after"
+    echo "Restored table contents, balances and verified private evidence match."
+fi
