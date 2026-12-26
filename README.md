@@ -1,6 +1,52 @@
-# Reimbursement System
+# Reimburse — expense and reimbursement management
 
-An independent learning and portfolio project inspired by Ascend SFU. All users, receipts and financial records are fictional.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+Reimburse is a self-hosted web application designed to help student clubs and small nonprofits manage expenses, preserve supporting evidence, and reconcile reimbursements. It began as an independent implementation of a business systems design inspired by a student organization's manual reimbursement process at Simon Fraser University.
+
+Paper receipts, disconnected spreadsheets and informal status updates make it difficult to trace an expense from submission to payment. Reimburse brings that lifecycle into one system, with distinct member, finance reviewer, finance VP and administrator roles.
+
+![Reimburse member overview with fictional purchases](docs/phase-07/overview.png)
+
+## What it does
+
+- **Expense tracking:** submit purchases with multiple receipt images, track status, and correct returned requests without losing history.
+- **Finance review:** inspect receipts, flag discrepancies, record partial approvals and monitor budget and funding balances.
+- **Reconciliation:** group approved expenses, record external payments and track holds, cancellations and differences.
+- **Receipt assistance:** optional local Apple Vision OCR with six suggested fields, reviewed by a person before acceptance.
+- **Reporting:** filter purchases and monthly financial activity, reconcile totals and export spreadsheet-safe CSV files.
+- **Data protection:** role-based access, private file storage, database transaction controls and preserved audit history.
+
+## Project status and evidence
+
+This is a functional local portfolio implementation using fictional records. Organizational pilots, live adoption and production hosting have not yet been validated. It never initiates financial transfers.
+
+| Documented verification | Result |
+| --- | --- |
+| Automated regression suite | 152 passing tests at the Phase 07 checkpoint |
+| Synthetic receipt evaluation | 34/36 field matches across six receipts |
+| Local performance sample | 370 ms p95 over 150 status reads, 500 fictional purchases, 10 concurrent sessions |
+| Recovery | Database and private evidence restoration exercised |
+
+See the detailed [verification record and limitations](docs/phase-07/verification.md), [OCR evaluation](PHASE05.md), and [development history](https://github.com/Benhur-007/reimbursement-system/pulls?q=is%3Apr+is%3Amerged). These are local, documented checks; the final privacy correction still awaits independent re-verification.
+
+## Interface previews
+
+| Finance review | Financial reporting |
+| --- | --- |
+| ![Finance review queue](docs/phase-04b/queue.png) | ![Finance reports](docs/phase-06/desktop.png) |
+
+Explore the [member](docs/phase-04a/README.md), [finance](docs/phase-04b/README.md), [payments](docs/phase-04c/README.md) and [reporting](docs/phase-06/README.md) guides.
+
+## Try the application
+
+Follow the [fresh Mac setup](Milestone%200C.3%20-%20Foundation.md#reproduce-on-a-fresh-mac-checkout) and [local portfolio walkthrough](docs/phase-07/README.md). The demo starts an isolated fictional database and uses a temporary password. The current setup is verified on macOS; other platforms need verification.
+
+## Contributing
+
+Feedback, reproducible bug reports, documentation improvements and platform compatibility contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) and [LICENSE](LICENSE).
+
+## Development reference
 
 **[Try the local portfolio demo](docs/phase-07/README.md)** · Run `scripts/demo` on the configured Mac for six fictional purchases and a guided settlement exercise. Control-C stops the disposable copy. [Verification and remaining risks](docs/phase-07/verification.md) · Independent final QA pending.
 
